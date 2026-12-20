@@ -6,6 +6,12 @@ A calm, lightweight, **100% offline-first** Android notes app for Christians, cr
 
 ---
 
+## What's New in v1.1.0 — Human Craft Redesign
+
+- **Bundled Editorial Typography (100% Offline):** Ships static `.ttf` weights for **Newsreader**, **Literata**, **Plus Jakarta Sans**, and **JetBrains Mono** with dark-mode optical compensation (+1sp leading, +0.08sp tracking, capped display weight) and a `640dp` tablet reading measure.
+- **Custom Calligraphic `∫` Brand System & Christ-Centered Boot Reveal:** Replaces raw Unicode `U+222B` with custom `LinkIntegralMark`, `LinkWordmark`, and `IntegralChapterDivider` graphics anchored in Colossians 1:17. Upgrades the cold-launch flourish to a reverent ~1.3s sequence culminating in `J E S U S  C H R I S T` · *Colossians 1:17* (tap-to-skip, Reduce Motion aware).
+- **De-Carded Canvas, Bespoke Strokes & Sanctuary Glass:** Removes nested card clutter in favor of open paper/vellum canvas separated by `0.8dp` hairlines, introduces a cohesive `1.5dp` stroke icon set (`LinkIcons`), softens Liquid Glass rims (`0.5–0.6dp`) and AMOLED depth, adds `NavigationRail` on expanded screens (`>= 600dp`), defaults `NoteEditorScreen` to a calm writing canvas (`headerExpanded = false`), optimizes `GentleRevealText` token caching, and enforces `48×48dp` minimum touch targets.
+
 ## Highlights (v1.0.0)
 
 - **Calm Reading Looks & Surface Styles**

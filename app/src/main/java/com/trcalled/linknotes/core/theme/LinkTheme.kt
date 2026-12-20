@@ -14,7 +14,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+
+val READING_MEASURE_MAX_WIDTH = 640.dp
 
 @Immutable
 data class LinkColors(
@@ -81,16 +84,16 @@ fun buildLinkColors(
             surface = Color(0xFFF3EEE5)
             surfaceElevated = Color(0xFFFFFFFF)
             surfaceSubtle = Color(0xFFEBE4D8)
-            glassSurface = Color(0xB8FFFDF9)
-            glassSurfaceStrong = Color(0xD8FFFFFF)
-            glassHighlight = Color(0xE6FFFFFF)
-            glassEdgeShadow = Color(0x1F5E5548)
+            glassSurface = Color(0xCCFFFDF9)
+            glassSurfaceStrong = Color(0xE0FFFFFF)
+            glassHighlight = Color(0x2EFFFFFF)
+            glassEdgeShadow = Color(0x185E5548)
             inkPrimary = Color(0xFF23201C)
             inkSecondary = Color(0xFF4F4942)
             inkMuted = Color(0xFF797167)
             outlineSoft = Color(0xFFE2D9CA)
-            floatingBarBackground = if (isGlass) Color(0xCCFFFFFF) else Color(0xF5FFFFFF)
-            floatingBarBorder = if (isGlass) Color(0xE0FFFFFF) else Color(0xFFE3DACB)
+            floatingBarBackground = if (isGlass) Color(0xDBFFFDF9) else Color(0xF5FFFFFF)
+            floatingBarBorder = if (isGlass) Color(0x8FFFFFFF) else Color(0xFFE3DACB)
         }
 
         ResolvedReadingMode.NIGHT_VELLUM -> {
@@ -99,34 +102,34 @@ fun buildLinkColors(
             surface = Color(0xFF20232A)
             surfaceElevated = Color(0xFF272B33)
             surfaceSubtle = Color(0xFF2E333D)
-            glassSurface = Color(0x9E262A34)
-            glassSurfaceStrong = Color(0xC22C313C)
-            glassHighlight = Color(0x33FFFFFF)
-            glassEdgeShadow = Color(0x40000000)
+            glassSurface = Color(0xBA232730)
+            glassSurfaceStrong = Color(0xD42A2F3A)
+            glassHighlight = Color(0x1AFFFFFF)
+            glassEdgeShadow = Color(0x38000000)
             inkPrimary = Color(0xFFEBE7DF)
             inkSecondary = Color(0xFFC4BFB5)
             inkMuted = Color(0xFF938F86)
             outlineSoft = Color(0xFF343A45)
-            floatingBarBackground = if (isGlass) Color(0xBA232730) else Color(0xF2242830)
-            floatingBarBorder = if (isGlass) Color(0x3DFFFFFF) else Color(0xFF373D49)
+            floatingBarBackground = if (isGlass) Color(0xCF22262F) else Color(0xF2242830)
+            floatingBarBorder = if (isGlass) Color(0x24FFFFFF) else Color(0xFF373D49)
         }
 
         ResolvedReadingMode.AMOLED -> {
             isDark = true
             background = Color(0xFF000000)
-            surface = Color(0xFF0A0B0E)
-            surfaceElevated = Color(0xFF121419)
-            surfaceSubtle = Color(0xFF181B22)
-            glassSurface = Color(0xB80E1016)
-            glassSurfaceStrong = Color(0xD6141720)
-            glassHighlight = Color(0x28FFFFFF)
-            glassEdgeShadow = Color(0x66000000)
+            surface = Color(0xFF0B0D12)
+            surfaceElevated = Color(0xFF12151C)
+            surfaceSubtle = Color(0xFF181C24)
+            glassSurface = Color(0xDB0B0D12)
+            glassSurfaceStrong = Color(0xEB0E1117)
+            glassHighlight = Color(0x0AFFFFFF)
+            glassEdgeShadow = Color(0x55000000)
             inkPrimary = Color(0xFFE5E1D8)
             inkSecondary = Color(0xFFB5B1A8)
             inkMuted = Color(0xFF7D7B74)
             outlineSoft = Color(0xFF22252D)
-            floatingBarBackground = if (isGlass) Color(0xC70E1016) else Color(0xF50E1014)
-            floatingBarBorder = if (isGlass) Color(0x30FFFFFF) else Color(0xFF242830)
+            floatingBarBackground = if (isGlass) Color(0xDB0B0D12) else Color(0xF50B0D12)
+            floatingBarBorder = if (isGlass) Color(0x17FFFFFF) else Color(0xFF22252D)
         }
     }
 
@@ -230,10 +233,11 @@ fun LinkNotesTheme(
     val linkColors = remember(settings, systemDark) {
         buildLinkColors(settings = settings, systemInDarkTheme = systemDark)
     }
-    val (typography, extendedStyles) = remember(settings.noteFont, settings.scriptureFont) {
+    val (typography, extendedStyles) = remember(settings.noteFont, settings.scriptureFont, linkColors.isDark) {
         buildLinkTypography(
             noteFont = settings.noteFont,
-            scriptureFont = settings.scriptureFont
+            scriptureFont = settings.scriptureFont,
+            isDark = linkColors.isDark
         )
     }
     val colorScheme = remember(linkColors) { linkColors.toMaterialColorScheme() }

@@ -4,15 +4,16 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -27,12 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.outlined.AutoStories
-import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -53,11 +50,16 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.trcalled.linknotes.core.data.NoteMode
+import androidx.compose.ui.unit.sp
 import com.trcalled.linknotes.core.theme.LocalLinkColors
 import com.trcalled.linknotes.core.theme.LocalLinkTextStyles
+import com.trcalled.linknotes.core.theme.NewsreaderFontFamily
+import com.trcalled.linknotes.core.theme.READING_MEASURE_MAX_WIDTH
 import com.trcalled.linknotes.core.ui.AmbientSanctuaryBackdrop
-import com.trcalled.linknotes.core.ui.LinkSurfaceCard
+import com.trcalled.linknotes.core.ui.IntegralChapterDivider
+import com.trcalled.linknotes.core.ui.LinkEaseOutQuart
+import com.trcalled.linknotes.core.ui.LinkIcons
+import com.trcalled.linknotes.core.ui.LinkWordmark
 import kotlinx.coroutines.launch
 
 const val LINK_GITHUB_REPO_URL = "https://github.com/TRcalled/selah-notes-android"
@@ -67,45 +69,44 @@ private data class OnboardingPage(
     val kicker: String,
     val title: String,
     val body: String,
-    val chips: List<String>,
+    val footnote: String,
     val showDimPreview: Boolean = false,
     val showGitHubLink: Boolean = false
 )
 
 private val onboardingPages = listOf(
     OnboardingPage(
-        icon = Icons.Outlined.FavoriteBorder,
-        kicker = "WELCOME TO L∫NK",
+        icon = LinkIcons.DevotionDawn,
+        kicker = "SANCTUARY NOTEBOOK",
         title = "Life Is Nothing without the King",
         body = "A calm, offline-first notebook built so you can listen deeply in church, reflect peacefully, and stay focused on Christ — with no ads or accounts.",
-        chips = listOf("Warm Paper", "Night Vellum", "Dim Sanctuary"),
+        footnote = "Warm Paper  ·  Night Vellum  ·  Dim Sanctuary",
         showDimPreview = true
     ),
     OnboardingPage(
-        icon = Icons.Outlined.AutoStories,
+        icon = LinkIcons.BibleStudy,
         kicker = "FIVE NOTE STYLES",
-        title = "A gentle home for every gathering",
+        title = "A quiet home for every gathering",
         body = "Start a Personal Devotion with a photo-proof mentor check-in, take live Church Sermon notes, or structure Bible Study and teaching outlines in one tap.",
-        chips = NoteMode.entries.map { it.shortLabel }
+        footnote = "Devotion  ·  Sermon  ·  Conference  ·  Study  ·  Outline"
     ),
     OnboardingPage(
-        icon = Icons.Outlined.EditNote,
+        icon = LinkIcons.TidyFormat,
         kicker = "ZERO-FRICTION EDITOR",
         title = "Write fast. Stay in the moment.",
-        body = "Type \"jn 3 16\" or \"awit 23 1\" and tap Tidy Up to clean everything cleanly offline. Tap any English or Tagalog verse to open it right in Blue Letter Bible.",
-        chips = listOf("English + Tagalog", ">> Takeaways", "1-Tap BLB", "Offline Photos")
+        body = "Type \"jn 3 16\" or \"awit 23 1\" and tap Tidy Up to format everything cleanly offline. Tap any English or Tagalog verse to open it right in Blue Letter Bible.",
+        footnote = "English & Tagalog  ·  Takeaways  ·  Offline Photos"
     ),
     OnboardingPage(
-        icon = Icons.Outlined.Code,
-        kicker = "YOUR NOTES, ALWAYS YOURS",
-        title = "Private & Open Source on GitHub",
-        body = "Back up everything to a portable .zip file or readable Markdown notes using your phone storage or Google Drive — and follow updates transparently on GitHub.",
-        chips = listOf("100% Offline", ".zip Backup", "Markdown Export", "MIT / Open Source"),
+        icon = LinkIcons.TestimonyLamp,
+        kicker = "ALWAYS YOURS",
+        title = "Private & Open Source",
+        body = "Back up everything to a portable .zip archive or readable Markdown notes using your phone storage or Google Drive — and follow releases transparently on GitHub.",
+        footnote = "100% Offline  ·  .zip Backup  ·  Markdown Export",
         showGitHubLink = true
     )
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OnboardingWalkthroughOverlay(
     onToggleDimSanctuary: () -> Unit,
@@ -122,35 +123,40 @@ fun OnboardingWalkthroughOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.background),
+        contentAlignment = Alignment.Center
     ) {
         AmbientSanctuaryBackdrop()
 
         Column(
             modifier = Modifier
+                .widthIn(max = READING_MEASURE_MAX_WIDTH)
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(horizontal = 22.dp, vertical = 16.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top bar: Wordmark + Skip
+            // Top bar: custom calligraphic LinkWordmark + 48dp Skip target
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "L∫NK",
-                    style = styles.wordmark,
-                    color = colors.inkPrimary
-                )
-                TextButton(onClick = onFinish) {
-                    Text("Skip", color = colors.inkMuted)
+                LinkWordmark(fontSize = 23.sp)
+                TextButton(
+                    onClick = onFinish,
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
+                    Text(
+                        text = "Skip",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.inkMuted
+                    )
                 }
             }
 
-            // 4-Card Pager
+            // Full-bleed open canvas pages (no giant card wrapper or icon boxes)
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier
@@ -158,170 +164,164 @@ fun OnboardingWalkthroughOverlay(
                     .weight(1f)
             ) { pageIndex ->
                 val page = onboardingPages[pageIndex]
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(vertical = 18.dp),
-                    contentAlignment = Alignment.Center
+                        .padding(horizontal = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    LinkSurfaceCard(
-                        shape = RoundedCornerShape(30.dp),
-                        strong = true,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
+                    Icon(
+                        imageVector = page.icon,
+                        contentDescription = null,
+                        tint = colors.accentText,
+                        modifier = Modifier.size(30.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(22.dp))
+
+                    Text(
+                        text = page.kicker,
+                        style = styles.editorialKicker,
+                        color = colors.accentText
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Text(
+                        text = page.title,
+                        fontFamily = NewsreaderFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontStyle = if (pageIndex == 0) FontStyle.Italic else FontStyle.Normal,
+                        fontSize = 27.sp,
+                        lineHeight = 34.sp,
+                        color = colors.inkPrimary,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    Text(
+                        text = page.body,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.inkSecondary,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(22.dp))
+
+                    IntegralChapterDivider(
+                        modifier = Modifier.width(148.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Text(
+                        text = page.footnote,
+                        style = styles.subtleLabel,
+                        color = colors.inkMuted,
+                        textAlign = TextAlign.Center
+                    )
+
+                    if (page.showDimPreview) {
+                        Spacer(modifier = Modifier.height(22.dp))
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = colors.accentContainer.copy(alpha = 0.65f),
+                            border = BorderStroke(0.8.dp, colors.accent.copy(alpha = 0.35f)),
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(26.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(onClick = onToggleDimSanctuary)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(colors.accentContainer),
-                                contentAlignment = Alignment.Center
+                            Row(
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
-                                    imageVector = page.icon,
+                                    imageVector = Icons.Outlined.DarkMode,
                                     contentDescription = null,
                                     tint = colors.onAccentContainer,
-                                    modifier = Modifier.size(30.dp)
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Try Dim Sanctuary Mode",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.onAccentContainer
                                 )
                             }
+                        }
+                    }
 
-                            Text(
-                                text = page.kicker,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.accentText
-                            )
-
-                            Text(
-                                text = page.title,
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontStyle = if (pageIndex == 0) FontStyle.Italic else FontStyle.Normal,
-                                color = colors.inkPrimary,
-                                textAlign = TextAlign.Center
-                            )
-
-                            Text(
-                                text = page.body,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = colors.inkSecondary,
-                                textAlign = TextAlign.Center
-                            )
-
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    if (page.showGitHubLink) {
+                        Spacer(modifier = Modifier.height(22.dp))
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = colors.accentContainer.copy(alpha = 0.65f),
+                            border = BorderStroke(0.8.dp, colors.accent.copy(alpha = 0.35f)),
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(LINK_GITHUB_REPO_URL))
+                                        )
+                                    }
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                page.chips.forEach { chip ->
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = colors.surfaceSubtle
-                                    ) {
-                                        Text(
-                                            text = chip,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = colors.inkPrimary,
-                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            if (page.showDimPreview) {
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = colors.accentContainer,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .clickable(onClick = onToggleDimSanctuary)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.DarkMode,
-                                            contentDescription = null,
-                                            tint = colors.onAccentContainer,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Text(
-                                            text = "Try Dim Sanctuary Mode",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = colors.onAccentContainer
-                                        )
-                                    }
-                                }
-                            }
-
-                            if (page.showGitHubLink) {
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = colors.accentContainer,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .clickable {
-                                            runCatching {
-                                                context.startActivity(
-                                                    Intent(Intent.ACTION_VIEW, Uri.parse(LINK_GITHUB_REPO_URL))
-                                                )
-                                            }
-                                        }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-                                            contentDescription = null,
-                                            tint = colors.onAccentContainer,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Text(
-                                            text = "TRcalled/selah-notes-android",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = colors.onAccentContainer
-                                        )
-                                    }
-                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                                    contentDescription = null,
+                                    tint = colors.onAccentContainer,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "TRcalled/selah-notes-android",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.onAccentContainer
+                                )
                             }
                         }
                     }
                 }
             }
 
-            // Bottom indicator + Next / Get Started button
+            // Bottom indicator + refined pill CTA
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     repeat(onboardingPages.size) { idx ->
                         val active = idx == pagerState.currentPage
-                        val width by animateDpAsState(if (active) 24.dp else 8.dp, label = "dot_width")
+                        val width by animateDpAsState(
+                            targetValue = if (active) 24.dp else 7.dp,
+                            animationSpec = tween(220, easing = LinkEaseOutQuart),
+                            label = "dot_width"
+                        )
                         val dotColor by animateColorAsState(
-                            if (active) colors.accent else colors.outlineSoft,
+                            targetValue = if (active) colors.accent else colors.outlineSoft,
+                            animationSpec = tween(200, easing = LinkEaseOutQuart),
                             label = "dot_color"
                         )
                         Box(
                             modifier = Modifier
-                                .height(8.dp)
+                                .height(6.dp)
                                 .width(width)
                                 .clip(CircleShape)
                                 .background(dotColor)
@@ -339,7 +339,7 @@ fun OnboardingWalkthroughOverlay(
                             }
                         }
                     },
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(999.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.accent,
                         contentColor = colors.onAccent
@@ -349,7 +349,7 @@ fun OnboardingWalkthroughOverlay(
                         .height(52.dp)
                 ) {
                     Text(
-                        text = if (isLastPage) "Begin with L∫NK" else "Next",
+                        text = if (isLastPage) "Begin quiet notes" else "Continue",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )

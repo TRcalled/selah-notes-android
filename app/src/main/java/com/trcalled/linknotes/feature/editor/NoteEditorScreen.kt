@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.widthIn
+import com.trcalled.linknotes.core.theme.READING_MEASURE_MAX_WIDTH
+import com.trcalled.linknotes.core.ui.HairlineDivider
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -143,8 +147,9 @@ fun NoteEditorScreen(
     var sentToPartnerAt by remember(initialNoteId) { mutableStateOf<Long?>(null) }
     var sentPartnerName by remember(initialNoteId) { mutableStateOf("") }
 
+    // Immediate calm writing canvas: header stays collapsed by default across all modes
     var headerExpanded by remember(initialNoteId) {
-        mutableStateOf(preferences.showMetadataByDefault || initialMode == NoteMode.DEVOTION)
+        mutableStateOf(false)
     }
     var showModeMenu by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
@@ -539,22 +544,23 @@ fun NoteEditorScreen(
 
                     Box {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = colors.accentContainer,
+                            shape = RoundedCornerShape(999.dp),
+                            color = colors.accentContainer.copy(alpha = 0.72f),
                             modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clip(RoundedCornerShape(999.dp))
                                 .clickable { showModeMenu = true }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Icon(
                                     imageVector = mode.icon(),
                                     contentDescription = null,
                                     tint = colors.onAccentContainer,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = mode.shortLabel,
@@ -654,14 +660,20 @@ fun NoteEditorScreen(
                     }
                 }
 
-                // Scrollable writing canvas
-                Column(
+                // Scrollable writing canvas (capped at 640dp reading measure on tablets/foldables)
+                Box(
                     modifier = Modifier
                         .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = READING_MEASURE_MAX_WIDTH)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 6.dp, bottom = 28.dp),
+                        .padding(horizontal = 22.dp)
+                        .padding(top = 8.dp, bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     // Editorial Title Field
@@ -734,18 +746,6 @@ fun NoteEditorScreen(
                         )
                     }
 
-                    // Photo-Proof Mentor / Accountability Check-In (Personal Devotion mode)
-                    if (mode == NoteMode.DEVOTION) {
-                        MentorCheckInBar(
-                            gate = mentorGate,
-                            mentorName = preferences.mentorName,
-                            sentToPartnerAt = sentToPartnerAt,
-                            sentPartnerName = sentPartnerName,
-                            onAttachPhotoClick = { showPhotoSourceSheet = true },
-                            onSendClick = ::sendDevotionToMentor
-                        )
-                    }
-
                     Spacer(modifier = Modifier.height(2.dp))
 
                     // Distraction-free live writing area
@@ -782,6 +782,20 @@ fun NoteEditorScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
+
+                    // Quiet photo-proof mentor check-in tucked cleanly below the canvas body
+                    if (mode == NoteMode.DEVOTION) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        MentorCheckInBar(
+                            gate = mentorGate,
+                            mentorName = preferences.mentorName,
+                            sentToPartnerAt = sentToPartnerAt,
+                            sentPartnerName = sentPartnerName,
+                            onAttachPhotoClick = { showPhotoSourceSheet = true },
+                            onSendClick = ::sendDevotionToMentor
+                        )
+                    }
+                }
                 }
             }
         }
@@ -982,12 +996,14 @@ private fun PhotoSourceBottomSheet(
                 subtitle = "Open your camera to snap a quick shot",
                 onClick = onTakePhoto
             )
+            HairlineDivider()
             PhotoOptionRow(
                 icon = Icons.Outlined.PhotoLibrary,
                 title = "Choose from photos",
                 subtitle = "Pick a screenshot or saved picture",
                 onClick = onPickGallery
             )
+            HairlineDivider()
             PhotoOptionRow(
                 icon = Icons.Outlined.ContentPaste,
                 title = "Paste copied image",
@@ -1006,38 +1022,24 @@ private fun PhotoOptionRow(
     onClick: () -> Unit
 ) {
     val colors = LocalLinkColors.current
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineSoft),
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .defaultMinSize(minHeight = 56.dp)
             .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.accentContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = colors.onAccentContainer,
-                    modifier = Modifier.size(19.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = colors.inkPrimary)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.inkMuted)
-            }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.accentText,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Column {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = colors.inkPrimary)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.inkMuted)
         }
     }
 }

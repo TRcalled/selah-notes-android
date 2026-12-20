@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -281,6 +282,7 @@ private fun LinkNoteChip(
         color = if (selected) colors.accentContainer else colors.surface,
         border = BorderStroke(1.dp, if (selected) colors.accent else colors.outlineSoft),
         modifier = Modifier
+            .defaultMinSize(minHeight = 44.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
     ) {
@@ -289,7 +291,7 @@ private fun LinkNoteChip(
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             color = if (selected) colors.onAccentContainer else colors.inkSecondary,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
             maxLines = 1
         )
     }

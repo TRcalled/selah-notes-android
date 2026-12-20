@@ -10,28 +10,31 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,9 +47,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.trcalled.linknotes.core.bible.DetectedVerse
 import com.trcalled.linknotes.core.bible.VerseDetector
 import com.trcalled.linknotes.core.data.NoteEntity
@@ -55,9 +60,12 @@ import com.trcalled.linknotes.core.data.PrayerStatus
 import com.trcalled.linknotes.core.theme.LocalLinkColors
 import com.trcalled.linknotes.core.theme.LocalLinkTextStyles
 import com.trcalled.linknotes.core.theme.LocalReduceMotion
+import com.trcalled.linknotes.core.theme.NewsreaderFontFamily
+import com.trcalled.linknotes.core.theme.READING_MEASURE_MAX_WIDTH
 import com.trcalled.linknotes.core.ui.EmptyStateCard
 import com.trcalled.linknotes.core.ui.FriendlyDateFormatter
-import com.trcalled.linknotes.core.ui.LinkSurfaceCard
+import com.trcalled.linknotes.core.ui.HairlineDivider
+import com.trcalled.linknotes.core.ui.LinkIcons
 import com.trcalled.linknotes.core.ui.VersePillChip
 import com.trcalled.linknotes.core.ui.tactileScaleClick
 
@@ -89,6 +97,9 @@ fun PrayersScreen(
     val prayingList = remember(prayers) {
         prayers.filter { it.status == PrayerStatus.PRAYING }
     }
+    val answeredAllCount = remember(prayers) {
+        prayers.count { it.status == PrayerStatus.ANSWERED }
+    }
     val answeredList = remember(prayers, testimoniesOnly) {
         prayers.filter { prayer ->
             prayer.status == PrayerStatus.ANSWERED &&
@@ -97,123 +108,122 @@ fun PrayersScreen(
     }
     val currentList = if (selectedTab == PrayerTab.PRAYING) prayingList else answeredList
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .consumeWindowInsets(contentPadding),
-        contentPadding = PaddingValues(
-            start = 18.dp,
-            end = 18.dp,
-            top = contentPadding.calculateTopPadding() + 12.dp,
-            bottom = contentPadding.calculateBottomPadding() + 26.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
     ) {
-        // Header + 1-tap Add Prayer button
-        item(key = "header", contentType = "header") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+        LazyColumn(
+            modifier = Modifier
+                .widthIn(max = READING_MEASURE_MAX_WIDTH)
+                .fillMaxSize()
+                .consumeWindowInsets(contentPadding),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = contentPadding.calculateTopPadding() + 12.dp,
+                bottom = contentPadding.calculateBottomPadding() + 28.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Editorial Newsreader masthead + 48dp Add tonal button
+            item(key = "header", contentType = "header") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Prayers & Testimonies",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = colors.inkPrimary
-                    )
-                    Text(
-                        text = "Hold prayers close and remember every answered one",
-                        style = styles.subtleLabel,
-                        color = colors.inkMuted
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = colors.accent,
-                    modifier = Modifier.tactileScaleClick { showAddSheet = true }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            tint = colors.onAccent,
-                            modifier = Modifier.size(18.dp)
+                        Text(
+                            text = "Prayers",
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = colors.inkPrimary
                         )
                         Text(
-                            text = "Add",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.onAccent
+                            text = "Hold prayers close and remember every answered one",
+                            style = styles.subtleLabel,
+                            color = colors.inkMuted
                         )
                     }
-                }
-            }
-        }
 
-        // Segmented Toggle: Praying | Answered & Testimonies
-        item(key = "segmented", contentType = "segmented") {
-            LinkSurfaceCard(
-                shape = RoundedCornerShape(18.dp),
-                strong = false,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    PrayerSegmentButton(
-                        label = "Praying (${prayingList.size})",
-                        selected = selectedTab == PrayerTab.PRAYING,
-                        onClick = { selectedTab = PrayerTab.PRAYING },
-                        modifier = Modifier.weight(1f)
-                    )
-                    PrayerSegmentButton(
-                        label = "Answered (${prayers.count { it.status == PrayerStatus.ANSWERED }})",
-                        selected = selectedTab == PrayerTab.ANSWERED,
-                        onClick = { selectedTab = PrayerTab.ANSWERED },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
+                    Spacer(modifier = Modifier.width(10.dp))
 
-        if (selectedTab == PrayerTab.ANSWERED) {
-            item(key = "testimony_filter", contentType = "filter") {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (testimoniesOnly) colors.accentContainer else colors.surface,
-                        border = BorderStroke(1.dp, if (testimoniesOnly) colors.accent else colors.outlineSoft),
+                        shape = RoundedCornerShape(999.dp),
+                        color = colors.accentContainer,
+                        border = BorderStroke(0.8.dp, colors.accent.copy(alpha = 0.28f)),
                         modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable { testimoniesOnly = !testimoniesOnly }
+                            .defaultMinSize(minHeight = 48.dp)
+                            .tactileScaleClick { showAddSheet = true }
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.AutoAwesome,
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                tint = colors.onAccentContainer,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "Add",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.onAccentContainer
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Quiet hairline underline tabs directly on canvas (no card wrapper)
+            item(key = "tabs", contentType = "tabs") {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PrayerUnderlineTab(
+                            label = "Praying · ${prayingList.size}",
+                            selected = selectedTab == PrayerTab.PRAYING,
+                            onClick = { selectedTab = PrayerTab.PRAYING }
+                        )
+                        PrayerUnderlineTab(
+                            label = "Answered · $answeredAllCount",
+                            selected = selectedTab == PrayerTab.ANSWERED,
+                            onClick = { selectedTab = PrayerTab.ANSWERED }
+                        )
+                    }
+                    HairlineDivider()
+                }
+            }
+
+            if (selectedTab == PrayerTab.ANSWERED) {
+                item(key = "testimony_filter", contentType = "filter") {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (testimoniesOnly) colors.accentContainer else colors.surface.copy(alpha = 0.65f),
+                        border = BorderStroke(0.8.dp, if (testimoniesOnly) colors.accent.copy(alpha = 0.45f) else colors.outlineSoft),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 44.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable { testimoniesOnly = !testimoniesOnly }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = LinkIcons.TestimonyLamp,
                                 contentDescription = null,
                                 tint = if (testimoniesOnly) colors.onAccentContainer else colors.inkMuted,
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "Testimonies Only",
@@ -225,60 +235,61 @@ fun PrayersScreen(
                     }
                 }
             }
-        }
 
-        if (currentList.isEmpty()) {
-            item(key = "empty_${selectedTab.name}_$testimoniesOnly", contentType = "empty_state") {
-                AnimatedContent(
-                    targetState = selectedTab to testimoniesOnly,
-                    transitionSpec = {
-                        if (reduceMotion) fadeIn(initialAlpha = 1f) togetherWith fadeOut(targetAlpha = 0f)
-                        else fadeIn() togetherWith fadeOut()
-                    },
-                    label = "prayer_empty_swap"
-                ) { (tab, onlyTestimonies) ->
-                    EmptyStateCard(
-                        icon = {
-                            Icon(
-                                imageVector = if (tab == PrayerTab.PRAYING) Icons.Outlined.FavoriteBorder else Icons.Outlined.AutoAwesome,
-                                contentDescription = null,
-                                tint = colors.onAccentContainer,
-                                modifier = Modifier.size(24.dp)
-                            )
+            if (currentList.isEmpty()) {
+                item(key = "empty_${selectedTab.name}_$testimoniesOnly", contentType = "empty_state") {
+                    AnimatedContent(
+                        targetState = selectedTab to testimoniesOnly,
+                        transitionSpec = {
+                            if (reduceMotion) fadeIn(initialAlpha = 1f) togetherWith fadeOut(targetAlpha = 0f)
+                            else fadeIn() togetherWith fadeOut()
                         },
-                        title = when {
-                            tab == PrayerTab.PRAYING -> "A quiet place to pray"
-                            onlyTestimonies -> "No testimonies saved yet"
-                            else -> "Your answered prayers will live here"
-                        },
-                        message = when {
-                            tab == PrayerTab.PRAYING -> "Add anything on your heart — big or small. Link it to a verse or sermon note whenever you like."
-                            onlyTestimonies -> "When a prayer is answered, write a short gratitude note to keep it as a testimony."
-                            else -> "Whenever God answers a prayer, mark it answered to celebrate quietly and remember His faithfulness."
-                        },
-                        actionLabel = if (tab == PrayerTab.PRAYING) "Add a prayer" else null,
-                        onAction = if (tab == PrayerTab.PRAYING) ({ showAddSheet = true }) else null
+                        label = "prayer_empty_swap"
+                    ) { (tab, onlyTestimonies) ->
+                        EmptyStateCard(
+                            icon = {
+                                Icon(
+                                    imageVector = if (tab == PrayerTab.PRAYING) LinkIcons.NavPrayers else LinkIcons.TestimonyLamp,
+                                    contentDescription = null,
+                                    tint = colors.accentText,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            },
+                            title = when {
+                                tab == PrayerTab.PRAYING -> "A quiet place to pray"
+                                onlyTestimonies -> "No testimonies saved yet"
+                                else -> "Your answered prayers will live here"
+                            },
+                            message = when {
+                                tab == PrayerTab.PRAYING -> "Add anything on your heart — big or small. Link it to a verse or sermon note whenever you like."
+                                onlyTestimonies -> "When a prayer is answered, write a short gratitude note to keep it as a testimony."
+                                else -> "Whenever God answers a prayer, mark it answered to celebrate quietly and remember His faithfulness."
+                            },
+                            actionLabel = if (tab == PrayerTab.PRAYING) "Add a prayer" else null,
+                            onAction = if (tab == PrayerTab.PRAYING) ({ showAddSheet = true }) else null
+                        )
+                    }
+                }
+            } else {
+                itemsIndexed(
+                    items = currentList,
+                    key = { _, prayer -> prayer.id },
+                    contentType = { _, _ -> "prayer_row" }
+                ) { index, prayer ->
+                    val linkedNote = remember(prayer.noteId, notes) {
+                        prayer.noteId?.let { id -> notes.firstOrNull { it.id == id } }
+                    }
+                    PrayerRow(
+                        prayer = prayer,
+                        linkedNoteTitle = linkedNote?.title?.ifBlank { linkedNote.mode.shortLabel },
+                        showDivider = index < currentList.lastIndex,
+                        onEdit = { editingPrayer = prayer },
+                        onMarkAnsweredClick = { celebratingPrayer = prayer },
+                        onReopenClick = { onReopenPrayer(prayer.id) },
+                        onOpenNote = { prayer.noteId?.let(onOpenNote) },
+                        onVerseClick = onVerseClick
                     )
                 }
-            }
-        } else {
-            items(
-                items = currentList,
-                key = { it.id },
-                contentType = { "prayer_card" }
-            ) { prayer ->
-                val linkedNote = remember(prayer.noteId, notes) {
-                    prayer.noteId?.let { id -> notes.firstOrNull { it.id == id } }
-                }
-                PrayerCard(
-                    prayer = prayer,
-                    linkedNoteTitle = linkedNote?.title?.ifBlank { linkedNote.mode.shortLabel },
-                    onEdit = { editingPrayer = prayer },
-                    onMarkAnsweredClick = { celebratingPrayer = prayer },
-                    onReopenClick = { onReopenPrayer(prayer.id) },
-                    onOpenNote = { prayer.noteId?.let(onOpenNote) },
-                    onVerseClick = onVerseClick
-                )
             }
         }
     }
@@ -315,39 +326,41 @@ fun PrayersScreen(
 }
 
 @Composable
-private fun PrayerSegmentButton(
+private fun PrayerUnderlineTab(
     label: String,
     selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onClick: () -> Unit
 ) {
     val colors = LocalLinkColors.current
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (selected) colors.surfaceElevated else androidx.compose.ui.graphics.Color.Transparent,
-        shadowElevation = if (selected) 2.dp else 0.dp,
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+    Column(
+        modifier = Modifier
+            .defaultMinSize(minHeight = 48.dp)
             .clickable(onClick = onClick)
+            .padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) colors.inkPrimary else colors.inkMuted,
+            modifier = Modifier.padding(bottom = 10.dp)
+        )
         Box(
-            modifier = Modifier.padding(vertical = 10.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                color = if (selected) colors.inkPrimary else colors.inkMuted
-            )
-        }
+            modifier = Modifier
+                .width(56.dp)
+                .height(2.dp)
+                .background(if (selected) colors.accent else Color.Transparent)
+        )
     }
 }
 
 @Composable
-private fun PrayerCard(
+private fun PrayerRow(
     prayer: PrayerEntity,
     linkedNoteTitle: String?,
+    showDivider: Boolean,
     onEdit: () -> Unit,
     onMarkAnsweredClick: () -> Unit,
     onReopenClick: () -> Unit,
@@ -361,17 +374,13 @@ private fun PrayerCard(
         VerseDetector.detectFirst(prayer.linkedVerseRef)
     }
 
-    LinkSurfaceCard(
-        shape = RoundedCornerShape(22.dp),
-        strong = true,
-        borderColorOverride = if (isAnswered) colors.accent.copy(alpha = 0.35f) else null,
-        modifier = Modifier
-            .fillMaxWidth()
-            .tactileScaleClick(pressedScale = 0.985f, onClick = onEdit)
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .tactileScaleClick(pressedScale = 0.99f, onClick = onEdit)
+                .padding(vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -384,24 +393,28 @@ private fun PrayerCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
-                        imageVector = if (isAnswered) Icons.Rounded.CheckCircle else Icons.Outlined.FavoriteBorder,
+                        imageVector = if (isAnswered) Icons.Rounded.CheckCircle else LinkIcons.NavPrayers,
                         contentDescription = null,
                         tint = if (isAnswered) colors.accent else colors.accentText,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = prayer.title,
-                        style = styles.cardTitle,
+                        fontFamily = NewsreaderFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 18.sp,
+                        lineHeight = 24.sp,
                         color = colors.inkPrimary
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (isAnswered && prayer.answeredAtEpochMs != null) {
-                        "Answered ${FriendlyDateFormatter.formatRelativeDate(prayer.answeredAtEpochMs)}"
+                        FriendlyDateFormatter.formatRelativeDate(prayer.answeredAtEpochMs)
                     } else {
                         FriendlyDateFormatter.formatRelativeDate(prayer.createdAtEpochMs)
                     },
-                    style = MaterialTheme.typography.labelSmall,
+                    style = styles.monoMeta,
                     color = colors.inkMuted
                 )
             }
@@ -414,26 +427,32 @@ private fun PrayerCard(
                 )
             }
 
+            // Editorial blockquote testimony directly on canvas (2dp accent left bar, no nested box)
             if (isAnswered && prayer.testimonyNote.isNotBlank()) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = colors.accentContainer.copy(alpha = 0.65f),
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .padding(start = 4.dp, top = 2.dp, bottom = 2.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
+                    Box(
+                        modifier = Modifier
+                            .width(2.dp)
+                            .fillMaxHeight()
+                            .background(colors.accent.copy(alpha = 0.72f))
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "Testimony",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.onAccentContainer
+                            text = "TESTIMONY",
+                            style = styles.editorialKicker,
+                            color = colors.accentText
                         )
                         Text(
                             text = "“${prayer.testimonyNote}”",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
-                            color = colors.onAccentContainer
+                            style = styles.scriptureQuote.copy(fontSize = 15.5.sp, lineHeight = 23.sp),
+                            fontStyle = FontStyle.Italic,
+                            color = colors.inkPrimary
                         )
                     }
                 }
@@ -451,20 +470,15 @@ private fun PrayerCard(
                         )
                     }
                     if (linkedNoteTitle != null) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = colors.surfaceSubtle,
+                        Text(
+                            text = "From: $linkedNoteTitle",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.inkMuted,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .clickable(onClick = onOpenNote)
-                        ) {
-                            Text(
-                                text = "From: $linkedNoteTitle",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.inkSecondary,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                            )
-                        }
+                                .padding(horizontal = 6.dp, vertical = 6.dp)
+                        )
                     }
                 }
             }
@@ -474,79 +488,70 @@ private fun PrayerCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!isAnswered) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = colors.accentContainer,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable(onClick = onMarkAnsweredClick)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.CheckCircle,
-                                    contentDescription = null,
-                                    tint = colors.onAccentContainer,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Text(
-                                    text = "Mark Answered",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.onAccentContainer
-                                )
-                            }
-                        }
-                    } else {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = colors.surfaceSubtle,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable(onClick = onReopenClick)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Replay,
-                                    contentDescription = null,
-                                    tint = colors.inkSecondary,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = "Move back",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = colors.inkSecondary
-                                )
-                            }
-                        }
+                if (!isAnswered) {
+                    Row(
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onMarkAnsweredClick)
+                            .padding(end = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CheckCircle,
+                            contentDescription = null,
+                            tint = colors.accentText,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Mark Answered",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.accentText
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onReopenClick)
+                            .padding(end = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Replay,
+                            contentDescription = null,
+                            tint = colors.inkMuted,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = "Move back",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.inkSecondary
+                        )
                     }
                 }
 
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.surfaceSubtle)
-                        .clickable(onClick = onEdit),
-                    contentAlignment = Alignment.Center
+                // Strict 48×48dp edit touch target
+                IconButton(
+                    onClick = onEdit,
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Edit,
                         contentDescription = "Edit prayer",
                         tint = colors.inkMuted,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
+        }
+
+        if (showDivider) {
+            HairlineDivider()
         }
     }
 }

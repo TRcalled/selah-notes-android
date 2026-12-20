@@ -2,16 +2,14 @@ package com.trcalled.linknotes
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,6 +17,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,18 +27,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.MenuBook
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -55,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -76,9 +70,13 @@ import com.trcalled.linknotes.core.data.NoteMode
 import com.trcalled.linknotes.core.data.PrayerEntity
 import com.trcalled.linknotes.core.theme.LocalLinkColors
 import com.trcalled.linknotes.core.theme.LocalReduceMotion
+import com.trcalled.linknotes.core.theme.ResolvedReadingMode
 import com.trcalled.linknotes.core.theme.TidinessStyle
 import com.trcalled.linknotes.core.ui.AmbientSanctuaryBackdrop
 import com.trcalled.linknotes.core.ui.CalmVerseBottomSheet
+import com.trcalled.linknotes.core.ui.LinkEaseOutQuart
+import com.trcalled.linknotes.core.ui.LinkIcons
+import com.trcalled.linknotes.core.ui.LinkIntegralMark
 import com.trcalled.linknotes.core.updates.VersionComparator
 import com.trcalled.linknotes.feature.editor.NoteEditorScreen
 import com.trcalled.linknotes.feature.home.HomeScreen
@@ -91,32 +89,27 @@ import kotlinx.coroutines.launch
 enum class TopLevelDestination(
     val route: String,
     val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
+    val icon: ImageVector
 ) {
     HOME(
         route = "home",
         label = "Home",
-        selectedIcon = Icons.Rounded.Home,
-        unselectedIcon = Icons.Outlined.Home
+        icon = LinkIcons.NavHome
     ),
     LIBRARY(
         route = "library",
         label = "Library",
-        selectedIcon = Icons.Rounded.MenuBook,
-        unselectedIcon = Icons.Outlined.MenuBook
+        icon = LinkIcons.NavLibrary
     ),
     PRAYERS(
         route = "prayers",
         label = "Prayers",
-        selectedIcon = Icons.Rounded.Favorite,
-        unselectedIcon = Icons.Outlined.FavoriteBorder
+        icon = LinkIcons.NavPrayers
     ),
     SETTINGS(
         route = "settings",
         label = "Settings",
-        selectedIcon = Icons.Rounded.Settings,
-        unselectedIcon = Icons.Outlined.Settings
+        icon = LinkIcons.NavSettings
     )
 }
 
@@ -170,144 +163,162 @@ fun LinkNotesShell(
         VersionComparator.isNewer(BuildConfig.VERSION_NAME, preferences.latestAvailableVersion) &&
         preferences.dismissedUpdateVersion != preferences.latestAvailableVersion
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
+        val useRail = maxWidth >= 600.dp
+
         AmbientSanctuaryBackdrop()
 
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = Color.Transparent,
-            contentWindowInsets = WindowInsets.statusBars,
-            bottomBar = {
-                if (!isEditorRoute) {
-                    FloatingBottomBar(
-                        selectedIndex = selectedTabIndex,
-                        showSettingsDot = hasUpdateBadge,
-                        onSelect = ::navigateToTab
-                    )
-                }
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (useRail && !isEditorRoute) {
+                LinkNavigationRail(
+                    selectedIndex = selectedTabIndex,
+                    showSettingsDot = hasUpdateBadge,
+                    onSelect = ::navigateToTab
+                )
             }
-        ) { innerPadding ->
-            NavHost(
-                navController = navController,
-                startDestination = TopLevelDestination.HOME.route,
-                enterTransition = {
-                    if (reduceMotion) EnterTransition.None else fadeIn(tween(180))
-                },
-                exitTransition = {
-                    if (reduceMotion) ExitTransition.None else fadeOut(tween(140))
-                },
-                popEnterTransition = {
-                    if (reduceMotion) EnterTransition.None else fadeIn(tween(180))
-                },
-                popExitTransition = {
-                    if (reduceMotion) ExitTransition.None else fadeOut(tween(140))
-                }
-            ) {
-                composable(TopLevelDestination.HOME.route) {
-                    HomeScreen(
-                        contentPadding = innerPadding,
-                        preferences = preferences,
-                        activeStreakDays = activeStreakDays,
-                        notes = notes,
-                        prayers = prayers,
-                        onToggleDimSanctuary = onToggleDimSanctuary,
-                        onCreateNoteInMode = { mode ->
-                            navController.navigate(editorRoute(noteId = null, mode = mode))
-                        },
-                        onOpenNote = { id ->
-                            navController.navigate(editorRoute(noteId = id))
-                        },
-                        onOpenPrayersTab = {
-                            navigateToTab(TopLevelDestination.PRAYERS)
-                        },
-                        onVerseClick = { verse -> globalSelectedVerse = verse }
-                    )
-                }
-                composable(TopLevelDestination.LIBRARY.route) {
-                    LibraryScreen(
-                        contentPadding = innerPadding,
-                        notes = notes,
-                        onOpenNote = { id ->
-                            navController.navigate(editorRoute(noteId = id))
-                        },
-                        onCreateNoteInMode = { mode ->
-                            navController.navigate(editorRoute(noteId = null, mode = mode))
-                        },
-                        onVerseClick = { verse -> globalSelectedVerse = verse }
-                    )
-                }
-                composable(TopLevelDestination.PRAYERS.route) {
-                    PrayersScreen(
-                        contentPadding = innerPadding,
-                        prayers = prayers,
-                        notes = notes,
-                        onSavePrayer = { prayer ->
-                            scope.launch { repository.savePrayer(prayer) }
-                        },
-                        onMarkAnswered = { id, testimony, saveAsTestimony ->
-                            scope.launch {
-                                repository.markPrayerAnswered(id, testimony, saveAsTestimony)
-                            }
-                        },
-                        onReopenPrayer = { id ->
-                            scope.launch { repository.reopenPrayer(id) }
-                        },
-                        onDeletePrayer = { id ->
-                            scope.launch { repository.deletePrayer(id) }
-                        },
-                        onOpenNote = { id ->
-                            navController.navigate(editorRoute(noteId = id))
-                        },
-                        onVerseClick = { verse -> globalSelectedVerse = verse }
-                    )
-                }
-                composable(TopLevelDestination.SETTINGS.route) {
-                    SettingsScreen(
-                        contentPadding = innerPadding,
-                        preferences = preferences,
-                        repository = repository,
-                        onUpdatePreferences = onUpdatePreferences,
-                        onApplyTidinessStyle = onApplyTidinessStyle,
-                        onReplayBootAnimation = onReplayBootAnimation,
-                        onReplayWalkthrough = onReplayWalkthrough
-                    )
-                }
-                composable(
-                    route = EDITOR_ROUTE_PATTERN,
-                    arguments = listOf(
-                        navArgument("noteId") {
-                            type = NavType.LongType
-                            defaultValue = -1L
-                        },
-                        navArgument("mode") {
-                            type = NavType.StringType
-                            defaultValue = NoteMode.SERMON.name
-                        }
-                    )
-                ) { backStackEntry ->
-                    val rawId = backStackEntry.arguments?.getLong("noteId") ?: -1L
-                    val rawMode = backStackEntry.arguments?.getString("mode") ?: NoteMode.SERMON.name
-                    val mode = NoteMode.entries.firstOrNull { it.name == rawMode } ?: NoteMode.SERMON
 
-                    NoteEditorScreen(
-                        initialNoteId = rawId.takeIf { it > 0L },
-                        initialMode = mode,
-                        preferences = preferences,
-                        allNotes = notes,
-                        onLoadNote = { id -> repository.getNoteById(id) },
-                        onDecodeSections = repository::decodeSections,
-                        onEncodeSections = repository::encodeSections,
-                        onSaveNote = { entity -> repository.saveNote(entity) },
-                        onDeleteNote = { id -> repository.deleteNote(id) },
-                        onSavePrayer = { prayer ->
-                            scope.launch { repository.savePrayer(prayer) }
-                        },
-                        onNavigateBack = { navController.popBackStack() }
-                    )
+            Scaffold(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets.statusBars,
+                bottomBar = {
+                    if (!useRail && !isEditorRoute) {
+                        FloatingBottomBar(
+                            selectedIndex = selectedTabIndex,
+                            showSettingsDot = hasUpdateBadge,
+                            onSelect = ::navigateToTab
+                        )
+                    }
+                }
+            ) { innerPadding ->
+                NavHost(
+                    navController = navController,
+                    startDestination = TopLevelDestination.HOME.route,
+                    enterTransition = {
+                        if (reduceMotion) EnterTransition.None
+                        else fadeIn(tween(180, easing = LinkEaseOutQuart))
+                    },
+                    exitTransition = {
+                        if (reduceMotion) ExitTransition.None
+                        else fadeOut(tween(140, easing = LinkEaseOutQuart))
+                    },
+                    popEnterTransition = {
+                        if (reduceMotion) EnterTransition.None
+                        else fadeIn(tween(180, easing = LinkEaseOutQuart))
+                    },
+                    popExitTransition = {
+                        if (reduceMotion) ExitTransition.None
+                        else fadeOut(tween(140, easing = LinkEaseOutQuart))
+                    }
+                ) {
+                    composable(TopLevelDestination.HOME.route) {
+                        HomeScreen(
+                            contentPadding = innerPadding,
+                            preferences = preferences,
+                            activeStreakDays = activeStreakDays,
+                            notes = notes,
+                            prayers = prayers,
+                            onToggleDimSanctuary = onToggleDimSanctuary,
+                            onCreateNoteInMode = { mode ->
+                                navController.navigate(editorRoute(noteId = null, mode = mode))
+                            },
+                            onOpenNote = { id ->
+                                navController.navigate(editorRoute(noteId = id))
+                            },
+                            onOpenPrayersTab = {
+                                navigateToTab(TopLevelDestination.PRAYERS)
+                            },
+                            onVerseClick = { verse -> globalSelectedVerse = verse }
+                        )
+                    }
+                    composable(TopLevelDestination.LIBRARY.route) {
+                        LibraryScreen(
+                            contentPadding = innerPadding,
+                            notes = notes,
+                            onOpenNote = { id ->
+                                navController.navigate(editorRoute(noteId = id))
+                            },
+                            onCreateNoteInMode = { mode ->
+                                navController.navigate(editorRoute(noteId = null, mode = mode))
+                            },
+                            onVerseClick = { verse -> globalSelectedVerse = verse }
+                        )
+                    }
+                    composable(TopLevelDestination.PRAYERS.route) {
+                        PrayersScreen(
+                            contentPadding = innerPadding,
+                            prayers = prayers,
+                            notes = notes,
+                            onSavePrayer = { prayer ->
+                                scope.launch { repository.savePrayer(prayer) }
+                            },
+                            onMarkAnswered = { id, testimony, saveAsTestimony ->
+                                scope.launch {
+                                    repository.markPrayerAnswered(id, testimony, saveAsTestimony)
+                                }
+                            },
+                            onReopenPrayer = { id ->
+                                scope.launch { repository.reopenPrayer(id) }
+                            },
+                            onDeletePrayer = { id ->
+                                scope.launch { repository.deletePrayer(id) }
+                            },
+                            onOpenNote = { id ->
+                                navController.navigate(editorRoute(noteId = id))
+                            },
+                            onVerseClick = { verse -> globalSelectedVerse = verse }
+                        )
+                    }
+                    composable(TopLevelDestination.SETTINGS.route) {
+                        SettingsScreen(
+                            contentPadding = innerPadding,
+                            preferences = preferences,
+                            repository = repository,
+                            onUpdatePreferences = onUpdatePreferences,
+                            onApplyTidinessStyle = onApplyTidinessStyle,
+                            onReplayBootAnimation = onReplayBootAnimation,
+                            onReplayWalkthrough = onReplayWalkthrough
+                        )
+                    }
+                    composable(
+                        route = EDITOR_ROUTE_PATTERN,
+                        arguments = listOf(
+                            navArgument("noteId") {
+                                type = NavType.LongType
+                                defaultValue = -1L
+                            },
+                            navArgument("mode") {
+                                type = NavType.StringType
+                                defaultValue = NoteMode.SERMON.name
+                            }
+                        )
+                    ) { backStackEntry ->
+                        val rawId = backStackEntry.arguments?.getLong("noteId") ?: -1L
+                        val rawMode = backStackEntry.arguments?.getString("mode") ?: NoteMode.SERMON.name
+                        val mode = NoteMode.entries.firstOrNull { it.name == rawMode } ?: NoteMode.SERMON
+
+                        NoteEditorScreen(
+                            initialNoteId = rawId.takeIf { it > 0L },
+                            initialMode = mode,
+                            preferences = preferences,
+                            allNotes = notes,
+                            onLoadNote = { id -> repository.getNoteById(id) },
+                            onDecodeSections = repository::decodeSections,
+                            onEncodeSections = repository::encodeSections,
+                            onSaveNote = { entity -> repository.saveNote(entity) },
+                            onDeleteNote = { id -> repository.deleteNote(id) },
+                            onSavePrayer = { prayer ->
+                                scope.launch { repository.savePrayer(prayer) }
+                            },
+                            onNavigateBack = { navController.popBackStack() }
+                        )
+                    }
                 }
             }
         }
@@ -351,6 +362,64 @@ fun LinkNotesShell(
 }
 
 @Composable
+private fun LinkNavigationRail(
+    selectedIndex: Int,
+    showSettingsDot: Boolean,
+    onSelect: (TopLevelDestination) -> Unit
+) {
+    val colors = LocalLinkColors.current
+    Row(modifier = Modifier.fillMaxHeight()) {
+        Column(
+            modifier = Modifier
+                .width(84.dp)
+                .fillMaxHeight()
+                .background(colors.background)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            LinkIntegralMark(
+                color = colors.accent,
+                showCrossbar = true,
+                showBead = false,
+                modifier = Modifier
+                    .padding(bottom = 14.dp)
+                    .size(width = 16.dp, height = 32.dp)
+            )
+            TopLevelDestination.entries.forEachIndexed { index, destination ->
+                val selected = index == selectedIndex
+                Box(
+                    modifier = Modifier
+                        .width(68.dp)
+                        .defaultMinSize(minHeight = 56.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (selected) colors.accentContainer else Color.Transparent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    FloatingTabItem(
+                        destination = destination,
+                        selected = selected,
+                        showDot = showSettingsDot && destination == TopLevelDestination.SETTINGS,
+                        onClick = { onSelect(destination) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 56.dp)
+                    )
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .width(0.8.dp)
+                .fillMaxHeight()
+                .background(colors.outlineSoft.copy(alpha = 0.55f))
+        )
+    }
+}
+
+@Composable
 private fun FloatingBottomBar(
     selectedIndex: Int,
     showSettingsDot: Boolean,
@@ -359,59 +428,65 @@ private fun FloatingBottomBar(
     val colors = LocalLinkColors.current
     val reduceMotion = LocalReduceMotion.current
     val density = LocalDensity.current
+    val isAmoled = colors.resolvedMode == ResolvedReadingMode.AMOLED
     val tabCount = TopLevelDestination.entries.size
 
-    val barBorder = if (colors.isGlass) {
-        BorderStroke(
-            width = 0.8.dp,
+    val barBorder = when {
+        colors.isGlass && isAmoled -> BorderStroke(
+            width = 0.5.dp,
             brush = Brush.verticalGradient(
-                colors = if (colors.isDark) {
-                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.08f))
-                } else {
-                    listOf(Color.White.copy(alpha = 0.92f), colors.floatingBarBorder.copy(alpha = 0.45f))
-                }
+                listOf(Color.White.copy(alpha = 0.09f), Color.White.copy(alpha = 0.025f))
             )
         )
-    } else {
-        BorderStroke(1.dp, colors.floatingBarBorder)
+        colors.isGlass && colors.isDark -> BorderStroke(
+            width = 0.6.dp,
+            brush = Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.04f))
+            )
+        )
+        colors.isGlass -> BorderStroke(
+            width = 0.6.dp,
+            brush = Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.56f), colors.outlineSoft.copy(alpha = 0.25f))
+            )
+        )
+        else -> BorderStroke(0.8.dp, colors.floatingBarBorder)
     }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
+            modifier = Modifier
+                .widthIn(max = 440.dp)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
             color = colors.floatingBarBackground,
-            shadowElevation = if (colors.isGlass) 0.dp else 6.dp,
+            shadowElevation = 0.dp,
             tonalElevation = 0.dp,
             border = barBorder
         ) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 7.dp)
+                    .padding(horizontal = 7.dp, vertical = 6.dp)
             ) {
                 val tabWidth = maxWidth / tabCount
                 val targetOffsetX = tabWidth * selectedIndex
                 val animatedOffsetX by animateDpAsState(
                     targetValue = targetOffsetX,
-                    animationSpec = if (reduceMotion) {
-                        tween(durationMillis = 0)
-                    } else {
-                        spring(
-                            dampingRatio = Spring.DampingRatioLowBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
-                    },
+                    animationSpec = tween(
+                        durationMillis = if (reduceMotion) 0 else 200,
+                        easing = LinkEaseOutQuart
+                    ),
                     label = "floating_bar_pill_offset"
                 )
 
-                // Sliding active pill indicator (phase-deferred in Layout via IntOffset lambda)
+                // Sliding active pill indicator (calm ease-out, zero rubber bounce)
                 Box(
                     modifier = Modifier
                         .offset {
@@ -422,7 +497,7 @@ private fun FloatingBottomBar(
                         }
                         .width(tabWidth)
                         .height(50.dp)
-                        .clip(RoundedCornerShape(21.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .background(colors.accentContainer)
                 )
 
@@ -458,11 +533,30 @@ private fun FloatingTabItem(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalLinkColors.current
+    val reduceMotion = LocalReduceMotion.current
     val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed && !reduceMotion) 0.94f else 1f,
+        animationSpec = tween(durationMillis = if (isPressed) 110 else 180, easing = LinkEaseOutQuart),
+        label = "tab_press_scale"
+    )
+    val pressAlpha by animateFloatAsState(
+        targetValue = if (isPressed) 0.72f else 1f,
+        animationSpec = tween(durationMillis = 120, easing = LinkEaseOutQuart),
+        label = "tab_press_alpha"
+    )
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(21.dp))
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+                alpha = pressAlpha
+            }
+            .clip(RoundedCornerShape(20.dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -473,7 +567,7 @@ private fun FloatingTabItem(
     ) {
         Box {
             Icon(
-                imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                imageVector = destination.icon,
                 contentDescription = destination.label,
                 tint = if (selected) colors.onAccentContainer else colors.inkMuted,
                 modifier = Modifier.size(21.dp)
@@ -482,7 +576,8 @@ private fun FloatingTabItem(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .size(7.dp)
+                        .offset(x = 2.dp, y = (-1).dp)
+                        .size(6.dp)
                         .clip(CircleShape)
                         .background(colors.accent)
                 )

@@ -4,16 +4,31 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Drawn integral flourish ∫ centered in safe zone -->
+    <!-- Calligraphic broad-nib integral flourish ∫ centered in safe zone -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M65,30 C60,26 54,28 54,37 L54,71 C54,80 48,82 43,78"
-        android:strokeWidth="5.5"
+        android:pathData="M67,30 C60,24 53,29 53.5,41 C54,52 52,61 50.5,68 C49,78 43.5,83 37,77"
+        android:strokeWidth="5.2"
         android:strokeColor="#FAF7F2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
-    <!-- Subtle warm ink dot accent -->
+    <!-- Subtle nib swell along the vertical downstroke -->
     <path
-        android:fillColor="#FAF7F2"
-        android:pathData="M66.5,31.5m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
+        android:fillColor="#00000000"
+        android:pathData="M55,34 C53.5,43 52.5,55 50.5,66"
+        android:strokeWidth="6.8"
+        android:strokeColor="#FAF7F2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Delicate whisper crossbar at upper-middle spine (~32% from top) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M43,43.5 L62.5,43.5"
+        android:strokeWidth="2.8"
+        android:strokeColor="#E8E1D5"
+        android:strokeLineCap="round" />
+    <!-- Refined warm crown/star ink bead at upper finial tip -->
+    <path
+        android:fillColor="#E0C28C"
+        android:pathData="M70,29m-2.7,0a2.7,2.7 0,1 1,5.4 0a2.7,2.7 0,1 1,-5.4 0" />
 </vector>

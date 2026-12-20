@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,7 +19,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,9 +28,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.trcalled.linknotes.core.mentor.MentorCheckInPolicy
 import com.trcalled.linknotes.core.theme.LocalLinkColors
+import com.trcalled.linknotes.core.theme.LocalLinkTextStyles
 import com.trcalled.linknotes.core.ui.FriendlyDateFormatter
-import com.trcalled.linknotes.core.ui.LinkSurfaceCard
+import com.trcalled.linknotes.core.ui.HairlineDivider
 
+/**
+ * Quiet hairline-framed mentor check-in strip sitting flat on the writing canvas.
+ */
 @Composable
 fun MentorCheckInBar(
     gate: MentorCheckInPolicy.GateState,
@@ -42,16 +46,15 @@ fun MentorCheckInBar(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalLinkColors.current
+    val styles = LocalLinkTextStyles.current
     val partnerLabel = mentorName.trim().ifBlank { "Mentor / Partner" }
 
-    LinkSurfaceCard(
-        shape = RoundedCornerShape(20.dp),
-        strong = false,
-        borderColorOverride = if (gate.canSend) colors.accent.copy(alpha = 0.42f) else null,
-        modifier = modifier.fillMaxWidth()
-    ) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        HairlineDivider(alpha = 0.6f)
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -61,7 +64,7 @@ fun MentorCheckInBar(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(
@@ -72,24 +75,17 @@ fun MentorCheckInBar(
                     )
                     Text(
                         text = "Send Devotion to $partnerLabel",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMedium,
                         color = colors.inkPrimary
                     )
                 }
 
                 if (sentToPartnerAt != null && sentToPartnerAt > 0L) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = colors.accentContainer
-                    ) {
-                        Text(
-                            text = "Sent ${FriendlyDateFormatter.formatRelativeDate(sentToPartnerAt)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onAccentContainer,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                        )
-                    }
+                    Text(
+                        text = "Sent ${FriendlyDateFormatter.formatRelativeDate(sentToPartnerAt)}",
+                        style = styles.monoMeta,
+                        color = colors.accentText
+                    )
                 }
             }
 
@@ -113,14 +109,17 @@ fun MentorCheckInBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (!gate.canSend) {
-                    TextButton(onClick = onAttachPhotoClick) {
+                    TextButton(
+                        onClick = onAttachPhotoClick,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Outlined.AddAPhoto,
                             contentDescription = null,
                             tint = colors.accentText,
                             modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text("Add photo proof", color = colors.accentText, fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -128,18 +127,19 @@ fun MentorCheckInBar(
                 Button(
                     onClick = onSendClick,
                     enabled = gate.canSend,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(999.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.accent,
                         contentColor = colors.onAccent,
                         disabledContainerColor = colors.surfaceSubtle,
                         disabledContentColor = colors.inkMuted
-                    )
+                    ),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(
                         imageVector = if (gate.canSend) Icons.AutoMirrored.Outlined.Send else Icons.Outlined.Lock,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -149,5 +149,6 @@ fun MentorCheckInBar(
                 }
             }
         }
+        HairlineDivider(alpha = 0.6f)
     }
 }

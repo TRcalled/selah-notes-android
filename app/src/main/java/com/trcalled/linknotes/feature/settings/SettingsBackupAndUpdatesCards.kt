@@ -5,12 +5,12 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,6 +27,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -40,7 +41,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -52,8 +52,7 @@ import com.trcalled.linknotes.core.backup.RestoreMode
 import com.trcalled.linknotes.core.data.AppPreferences
 import com.trcalled.linknotes.core.data.LinkNotesRepository
 import com.trcalled.linknotes.core.theme.LocalLinkColors
-import com.trcalled.linknotes.core.theme.LocalLinkTextStyles
-import com.trcalled.linknotes.core.ui.LinkSurfaceCard
+import com.trcalled.linknotes.core.ui.HairlineDivider
 import com.trcalled.linknotes.core.updates.GitHubUpdateChecker
 import com.trcalled.linknotes.core.updates.UpdateCheckResult
 import com.trcalled.linknotes.core.updates.VersionComparator
@@ -114,28 +113,24 @@ fun SettingsBackupCard(
         }
     }
 
-    LinkSurfaceCard(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        strong = true
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "Backup & Export",
-                    style = LocalLinkTextStyles.current.cardTitle,
-                    color = colors.inkPrimary
-                )
-                Text(
-                    text = "Works with Phone Storage or Google Drive — your files stay completely under your control.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.inkMuted
-                )
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                text = "Backup & Export",
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.inkPrimary
+            )
+            Text(
+                text = "Works with Phone Storage or Google Drive — your files stay completely under your control.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.inkMuted
+            )
+        }
 
+        Column(modifier = Modifier.fillMaxWidth()) {
             BackupActionRow(
                 icon = Icons.Outlined.FolderZip,
                 title = "Back Up Everything (.zip)",
@@ -143,7 +138,7 @@ fun SettingsBackupCard(
                 enabled = !working,
                 onClick = { exportZipLauncher.launch("LINK-Backup-${LocalDate.now()}.zip") }
             )
-
+            HairlineDivider()
             BackupActionRow(
                 icon = Icons.Outlined.Restore,
                 title = "Restore Backup (.zip)",
@@ -151,7 +146,7 @@ fun SettingsBackupCard(
                 enabled = !working,
                 onClick = { importZipLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }
             )
-
+            HairlineDivider()
             BackupActionRow(
                 icon = Icons.Outlined.Description,
                 title = "Export Readable Notes (.md)",
@@ -159,14 +154,14 @@ fun SettingsBackupCard(
                 enabled = !working,
                 onClick = { exportMarkdownLauncher.launch("LINK-Notes-${LocalDate.now()}.md") }
             )
+        }
 
-            statusText?.let { msg ->
-                Text(
-                    text = msg,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.accentText
-                )
-            }
+        statusText?.let { msg ->
+            Text(
+                text = msg,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.accentText
+            )
         }
     }
 
@@ -248,198 +243,200 @@ fun SettingsUpdatesCard(
         VersionComparator.isNewer(BuildConfig.VERSION_NAME, preferences.latestAvailableVersion) &&
         preferences.dismissedUpdateVersion != preferences.latestAvailableVersion
 
-    LinkSurfaceCard(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        strong = true,
-        borderColorOverride = if (hasVisibleUpdate) colors.accent.copy(alpha = 0.45f) else null
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                text = "App Updates",
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.inkPrimary
+            )
+            Text(
+                text = "Optional Wi-Fi check against GitHub Releases — never interrupts offline writing.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.inkMuted
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 56.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(
-                    text = "App Updates",
-                    style = LocalLinkTextStyles.current.cardTitle,
+                    text = "Check daily on Wi-Fi",
+                    style = MaterialTheme.typography.titleMedium,
                     color = colors.inkPrimary
                 )
                 Text(
-                    text = "Optional Wi-Fi check against GitHub Releases — never interrupts offline writing.",
+                    text = "Quietly lets you know when a newer L∫NK release is ready.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.inkMuted
                 )
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                    Text(
-                        text = "Check daily on Wi-Fi",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.inkPrimary
-                    )
-                    Text(
-                        text = "Quietly lets you know when a newer L∫NK release is ready.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.inkMuted
-                    )
+            Switch(
+                checked = preferences.updateCheckEnabled,
+                onCheckedChange = { enabled ->
+                    onUpdatePreferences { it.copy(updateCheckEnabled = enabled) }
                 }
-                Switch(
-                    checked = preferences.updateCheckEnabled,
-                    onCheckedChange = { enabled ->
-                        onUpdatePreferences { it.copy(updateCheckEnabled = enabled) }
+            )
+        }
+
+        if (hasVisibleUpdate) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = colors.accentContainer.copy(alpha = 0.72f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.SystemUpdateAlt,
+                            contentDescription = null,
+                            tint = colors.onAccentContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Update ready: ${preferences.latestAvailableVersion}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onAccentContainer
+                        )
                     }
+                    if (preferences.latestReleaseNotes.isNotBlank()) {
+                        Text(
+                            text = preferences.latestReleaseNotes.take(360),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onAccentContainer
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                val url = preferences.latestApkUrl.ifBlank { preferences.latestReleaseUrl }
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                }.onFailure {
+                                    Toast.makeText(context, "Could not open link.", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            shape = RoundedCornerShape(999.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.accent,
+                                contentColor = colors.onAccent
+                            ),
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Icon(Icons.Outlined.CloudDownload, null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Get APK", fontWeight = FontWeight.SemiBold)
+                        }
+                        TextButton(
+                            onClick = {
+                                onUpdatePreferences {
+                                    it.copy(dismissedUpdateVersion = preferences.latestAvailableVersion)
+                                }
+                            },
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text("Dismiss", color = colors.onAccentContainer)
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(
+                enabled = !checking,
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                onClick = {
+                    checking = true
+                    checkMessage = "Checking GitHub…"
+                    scope.launch {
+                        val result = GitHubUpdateChecker.checkForUpdates(
+                            context = context,
+                            lastCheckEpochMs = preferences.lastUpdateCheckEpochMs,
+                            forceManual = true
+                        )
+                        checking = false
+                        val now = System.currentTimeMillis()
+                        when (result) {
+                            is UpdateCheckResult.UpdateAvailable -> {
+                                onUpdatePreferences {
+                                    it.copy(
+                                        lastUpdateCheckEpochMs = now,
+                                        latestAvailableVersion = result.version,
+                                        latestReleaseNotes = result.notes,
+                                        latestReleaseUrl = result.releaseUrl,
+                                        latestApkUrl = result.apkUrl,
+                                        dismissedUpdateVersion = ""
+                                    )
+                                }
+                                checkMessage = "New version ${result.version} is available!"
+                            }
+                            UpdateCheckResult.UpToDate -> {
+                                onUpdatePreferences { it.copy(lastUpdateCheckEpochMs = now) }
+                                checkMessage = "You're up to date (v${BuildConfig.VERSION_NAME})."
+                            }
+                            is UpdateCheckResult.Error -> {
+                                checkMessage = result.message
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
+            ) {
+                Text(
+                    text = if (checking) "Checking…" else "Check for updates now",
+                    color = colors.accentText,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
-            if (hasVisibleUpdate) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = colors.accentContainer.copy(alpha = 0.72f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.SystemUpdateAlt,
-                                contentDescription = null,
-                                tint = colors.onAccentContainer,
-                                modifier = Modifier.size(18.dp)
+            // Strict 48×48dp GitHub Releases link touch target
+            IconButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://github.com/TRcalled/selah-notes-android/releases")
                             )
-                            Text(
-                                text = "Update ready: ${preferences.latestAvailableVersion}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.onAccentContainer
-                            )
-                        }
-                        if (preferences.latestReleaseNotes.isNotBlank()) {
-                            Text(
-                                text = preferences.latestReleaseNotes.take(360),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.onAccentContainer
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = {
-                                    val url = preferences.latestApkUrl.ifBlank { preferences.latestReleaseUrl }
-                                    runCatching {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                    }.onFailure {
-                                        Toast.makeText(context, "Could not open link.", Toast.LENGTH_SHORT).show()
-                                    }
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.accent,
-                                    contentColor = colors.onAccent
-                                )
-                            ) {
-                                Icon(Icons.Outlined.CloudDownload, null, Modifier.size(16.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text("Get APK", fontWeight = FontWeight.SemiBold)
-                            }
-                            TextButton(
-                                onClick = {
-                                    onUpdatePreferences {
-                                        it.copy(dismissedUpdateVersion = preferences.latestAvailableVersion)
-                                    }
-                                }
-                            ) {
-                                Text("Dismiss", color = colors.onAccentContainer)
-                            }
-                        }
+                        )
                     }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                },
+                modifier = Modifier.size(48.dp)
             ) {
-                TextButton(
-                    enabled = !checking,
-                    onClick = {
-                        checking = true
-                        checkMessage = "Checking GitHub…"
-                        scope.launch {
-                            val result = GitHubUpdateChecker.checkForUpdates(
-                                context = context,
-                                lastCheckEpochMs = preferences.lastUpdateCheckEpochMs,
-                                forceManual = true
-                            )
-                            checking = false
-                            val now = System.currentTimeMillis()
-                            when (result) {
-                                is UpdateCheckResult.UpdateAvailable -> {
-                                    onUpdatePreferences {
-                                        it.copy(
-                                            lastUpdateCheckEpochMs = now,
-                                            latestAvailableVersion = result.version,
-                                            latestReleaseNotes = result.notes,
-                                            latestReleaseUrl = result.releaseUrl,
-                                            latestApkUrl = result.apkUrl,
-                                            dismissedUpdateVersion = ""
-                                        )
-                                    }
-                                    checkMessage = "New version ${result.version} is available!"
-                                }
-                                UpdateCheckResult.UpToDate -> {
-                                    onUpdatePreferences { it.copy(lastUpdateCheckEpochMs = now) }
-                                    checkMessage = "You're up to date (v${BuildConfig.VERSION_NAME})."
-                                }
-                                is UpdateCheckResult.Error -> {
-                                    checkMessage = result.message
-                                }
-                                else -> Unit
-                            }
-                        }
-                    }
-                ) {
-                    Text(
-                        text = if (checking) "Checking…" else "Check for updates now",
-                        color = colors.accentText,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
                     contentDescription = "Open GitHub Releases",
                     tint = colors.inkMuted,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clickable {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_VIEW,
-                                        Uri.parse("https://github.com/TRcalled/selah-notes-android/releases")
-                                    )
-                                )
-                            }
-                        }
+                    modifier = Modifier.size(19.dp)
                 )
             }
+        }
 
-            checkMessage?.let { msg ->
-                Text(
-                    text = msg,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.inkSecondary
-                )
-            }
+        checkMessage?.let { msg ->
+            Text(
+                text = msg,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.inkSecondary
+            )
         }
     }
 }
@@ -453,38 +450,32 @@ private fun BackupActionRow(
     onClick: () -> Unit
 ) {
     val colors = LocalLinkColors.current
-    Surface(
-        shape = RoundedCornerShape(15.dp),
-        color = colors.surface.copy(alpha = if (colors.isGlass) 0.72f else 1f),
-        border = BorderStroke(1.dp, colors.outlineSoft),
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(15.dp))
+            .defaultMinSize(minHeight = 60.dp)
             .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = colors.accentText,
-                modifier = Modifier.size(20.dp)
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.accentText,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.inkPrimary
             )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.inkPrimary
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.inkMuted
-                )
-            }
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.inkMuted
+            )
         }
     }
 }

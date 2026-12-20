@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,13 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
-import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.FormatQuote
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,6 +33,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.trcalled.linknotes.core.bible.DetectedVerse
 import com.trcalled.linknotes.core.theme.LocalLinkColors
+import com.trcalled.linknotes.core.ui.HairlineDivider
+import com.trcalled.linknotes.core.ui.LinkIcons
 import com.trcalled.linknotes.core.ui.VersePillChip
 
 data class SmartContextItem(
@@ -48,6 +47,7 @@ data class SmartContextItem(
 
 /**
  * Keyboard-attached quick action strip + tappable Smart Context Suggestions.
+ * Uses a calm 0.8dp hairline divider, bespoke 1.5dp stroke icons, and 44–48dp comfortable hit heights.
  */
 @Composable
 fun EditorQuickToolbar(
@@ -69,16 +69,89 @@ fun EditorQuickToolbar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = colors.floatingBarBackground,
-        border = BorderStroke(1.dp, colors.floatingBarBorder),
-        shadowElevation = 6.dp
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (contextItems.isNotEmpty()) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HairlineDivider(alpha = 0.72f)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (contextItems.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        contextItems.forEach { item ->
+                            when (item.kind) {
+                                SmartContextItem.Kind.VERSE -> item.verse?.let { verse ->
+                                    VersePillChip(
+                                        text = verse.normalizedText,
+                                        onClick = { onVerseChipTap(verse) }
+                                    )
+                                }
+                                SmartContextItem.Kind.TAKEAWAY -> {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = colors.accentContainer.copy(alpha = 0.78f),
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 36.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { onTakeawayTap(item.text) }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.BookmarkAdd,
+                                                contentDescription = null,
+                                                tint = colors.onAccentContainer,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Text(
+                                                text = item.text.take(28),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Medium,
+                                                color = colors.onAccentContainer,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                                SmartContextItem.Kind.OUTLINE_POINT -> {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = colors.surfaceSubtle,
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 36.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { onOutlinePointTap(item.text) }
+                                    ) {
+                                        Text(
+                                            text = item.text.take(26),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.inkSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -87,82 +160,14 @@ fun EditorQuickToolbar(
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    contextItems.forEach { item ->
-                        when (item.kind) {
-                            SmartContextItem.Kind.VERSE -> item.verse?.let { verse ->
-                                VersePillChip(
-                                    text = verse.normalizedText,
-                                    onClick = { onVerseChipTap(verse) }
-                                )
-                            }
-                            SmartContextItem.Kind.TAKEAWAY -> {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = colors.accentContainer.copy(alpha = 0.85f),
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable { onTakeawayTap(item.text) }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.BookmarkAdd,
-                                            contentDescription = null,
-                                            tint = colors.onAccentContainer,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                        Text(
-                                            text = item.text.take(28),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Medium,
-                                            color = colors.onAccentContainer,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                            SmartContextItem.Kind.OUTLINE_POINT -> {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = colors.surfaceSubtle,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable { onOutlinePointTap(item.text) }
-                                ) {
-                                    Text(
-                                        text = item.text.take(26),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.inkSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    ToolbarPill(LinkIcons.BibleStudy, "+ Verse", onInsertVerseClick)
+                    ToolbarPill(Icons.Outlined.FormatQuote, ">> Takeaway", onInsertTakeawayClick)
+                    ToolbarPill(Icons.Outlined.FormatListBulleted, "• Bullet", onInsertBulletClick)
+                    ToolbarPill(LinkIcons.OutlineRules, "1. Point", onInsertNumberClick)
+                    ToolbarPill(LinkIcons.NavPrayers, "+ Prayer", onAddPrayerClick)
+                    ToolbarPill(Icons.Outlined.AddPhotoAlternate, "Photo", onAttachImageClick)
+                    ToolbarPill(LinkIcons.TidyFormat, "Tidy Up", onTidyUpClick, highlight = true)
                 }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ToolbarPill(Icons.Outlined.MenuBook, "+ Verse", onInsertVerseClick)
-                ToolbarPill(Icons.Outlined.FormatQuote, ">> Takeaway", onInsertTakeawayClick)
-                ToolbarPill(Icons.Outlined.FormatListBulleted, "• Bullet", onInsertBulletClick)
-                ToolbarPill(Icons.Outlined.FormatListNumbered, "1. Point", onInsertNumberClick)
-                ToolbarPill(Icons.Outlined.FavoriteBorder, "+ Prayer", onAddPrayerClick)
-                ToolbarPill(Icons.Outlined.AddPhotoAlternate, "Photo", onAttachImageClick)
-                ToolbarPill(Icons.Outlined.AutoFixHigh, "Tidy Up", onTidyUpClick, highlight = true)
             }
         }
     }
@@ -178,23 +183,24 @@ private fun ToolbarPill(
     val colors = LocalLinkColors.current
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (highlight) colors.accentContainer else colors.surface,
-        border = BorderStroke(1.dp, if (highlight) colors.accent.copy(alpha = 0.45f) else colors.outlineSoft),
+        color = if (highlight) colors.accentContainer else colors.surface.copy(alpha = 0.72f),
+        border = BorderStroke(0.8.dp, if (highlight) colors.accent.copy(alpha = 0.35f) else colors.outlineSoft.copy(alpha = 0.7f)),
         modifier = Modifier
+            .defaultMinSize(minHeight = 44.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = if (highlight) colors.onAccentContainer else colors.inkSecondary,
-                modifier = Modifier.size(15.dp)
+                modifier = Modifier.size(16.dp)
             )
-            Spacer(modifier = Modifier.width(5.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,

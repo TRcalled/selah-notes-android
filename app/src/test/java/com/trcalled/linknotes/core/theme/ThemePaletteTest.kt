@@ -1,7 +1,6 @@
 package com.trcalled.linknotes.core.theme
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,10 +37,29 @@ class ThemePaletteTest {
     }
 
     @Test
-    fun allFourFontChoicesResolveToBuiltInComposeFontFamilies() {
-        assertEquals(FontFamily.SansSerif, AppFontChoice.SANS.toComposeFontFamily())
-        assertEquals(FontFamily.Serif, AppFontChoice.EDITORIAL_SERIF.toComposeFontFamily())
-        assertEquals(FontFamily.Serif, AppFontChoice.READING_SERIF.toComposeFontFamily())
-        assertEquals(FontFamily.Monospace, AppFontChoice.CLEAN_MONO.toComposeFontFamily())
+    fun allFourFontChoicesResolveToDistinctBundledFontFamilies() {
+        assertEquals(PlusJakartaSansFontFamily, AppFontChoice.SANS.toComposeFontFamily())
+        assertEquals(NewsreaderFontFamily, AppFontChoice.EDITORIAL_SERIF.toComposeFontFamily())
+        assertEquals(LiterataFontFamily, AppFontChoice.READING_SERIF.toComposeFontFamily())
+        assertEquals(JetBrainsMonoFontFamily, AppFontChoice.CLEAN_MONO.toComposeFontFamily())
+    }
+
+    @Test
+    fun darkModeTypographyAppliesOpticalLeadingCompensationAndCapsDisplayWeight() {
+        val (lightType, lightExt) = buildLinkTypography(
+            noteFont = AppFontChoice.SANS,
+            scriptureFont = AppFontChoice.EDITORIAL_SERIF,
+            isDark = false
+        )
+        val (darkType, darkExt) = buildLinkTypography(
+            noteFont = AppFontChoice.SANS,
+            scriptureFont = AppFontChoice.EDITORIAL_SERIF,
+            isDark = true
+        )
+
+        assertEquals(lightType.bodyLarge.lineHeight.value + 1f, darkType.bodyLarge.lineHeight.value, 0.01f)
+        assertEquals(lightExt.scriptureQuote.lineHeight.value + 1f, darkExt.scriptureQuote.lineHeight.value, 0.01f)
+        assertTrue(darkType.headlineLarge.fontWeight!!.weight <= 600)
+        assertTrue(darkType.headlineMedium.fontWeight!!.weight <= 600)
     }
 }

@@ -3,20 +3,51 @@ package com.trcalled.linknotes.core.theme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.trcalled.linknotes.R
 
 /**
- * Maps the 4 offline font choices to Compose built-in FontFamily fallbacks so no missing
- * font resources are referenced while keeping distinct, eye-friendly editorial voices.
+ * Bundled SIL Open Font License (OFL) font families stored locally in res/font/
+ * for 100% offline deterministic editorial rendering — zero system font fallbacks.
  */
+val NewsreaderFontFamily = FontFamily(
+    Font(R.font.newsreader_regular, FontWeight.Normal, FontStyle.Normal),
+    Font(R.font.newsreader_medium, FontWeight.Medium, FontStyle.Normal),
+    Font(R.font.newsreader_semibold, FontWeight.SemiBold, FontStyle.Normal),
+    Font(R.font.newsreader_italic, FontWeight.Normal, FontStyle.Italic),
+    Font(R.font.newsreader_medium_italic, FontWeight.Medium, FontStyle.Italic)
+)
+
+val LiterataFontFamily = FontFamily(
+    Font(R.font.literata_regular, FontWeight.Normal, FontStyle.Normal),
+    Font(R.font.literata_medium, FontWeight.Medium, FontStyle.Normal),
+    Font(R.font.literata_semibold, FontWeight.SemiBold, FontStyle.Normal),
+    Font(R.font.literata_italic, FontWeight.Normal, FontStyle.Italic)
+)
+
+val PlusJakartaSansFontFamily = FontFamily(
+    Font(R.font.plus_jakarta_sans_regular, FontWeight.Normal, FontStyle.Normal),
+    Font(R.font.plus_jakarta_sans_medium, FontWeight.Medium, FontStyle.Normal),
+    Font(R.font.plus_jakarta_sans_semibold, FontWeight.SemiBold, FontStyle.Normal),
+    Font(R.font.plus_jakarta_sans_bold, FontWeight.Bold, FontStyle.Normal),
+    Font(R.font.plus_jakarta_sans_italic, FontWeight.Normal, FontStyle.Italic)
+)
+
+val JetBrainsMonoFontFamily = FontFamily(
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal, FontStyle.Normal),
+    Font(R.font.jetbrains_mono_medium, FontWeight.Medium, FontStyle.Normal),
+    Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold, FontStyle.Normal)
+)
+
 fun AppFontChoice.toComposeFontFamily(): FontFamily = when (this) {
-    AppFontChoice.SANS -> FontFamily.SansSerif
-    AppFontChoice.EDITORIAL_SERIF -> FontFamily.Serif
-    AppFontChoice.READING_SERIF -> FontFamily.Serif
-    AppFontChoice.CLEAN_MONO -> FontFamily.Monospace
+    AppFontChoice.SANS -> PlusJakartaSansFontFamily
+    AppFontChoice.EDITORIAL_SERIF -> NewsreaderFontFamily
+    AppFontChoice.READING_SERIF -> LiterataFontFamily
+    AppFontChoice.CLEAN_MONO -> JetBrainsMonoFontFamily
 }
 
 @Immutable
@@ -26,46 +57,60 @@ data class LinkTextStyles(
     val scriptureReference: TextStyle,
     val noteBody: TextStyle,
     val cardTitle: TextStyle,
-    val subtleLabel: TextStyle
+    val subtleLabel: TextStyle,
+    val editorialKicker: TextStyle,
+    val monoMeta: TextStyle
 )
 
+/**
+ * Editorial type scale with dark-mode optical compensation (+1sp leading, +0.08sp tracking
+ * on NIGHT_VELLUM and AMOLED to prevent halation; display headings capped at Medium–SemiBold).
+ */
 fun buildLinkTypography(
     noteFont: AppFontChoice,
-    scriptureFont: AppFontChoice
+    scriptureFont: AppFontChoice,
+    isDark: Boolean = false
 ): Pair<Typography, LinkTextStyles> {
     val bodyFamily = noteFont.toComposeFontFamily()
     val scriptureFamily = scriptureFont.toComposeFontFamily()
     val isReadingSerif = noteFont == AppFontChoice.READING_SERIF
 
-    val bodyLineHeight = if (isReadingSerif) 25.sp else 23.sp
-    val bodyLetterSpacing = if (noteFont == AppFontChoice.CLEAN_MONO) 0.sp else 0.15.sp
+    val darkLeadingBoost = if (isDark) 1.sp else 0.sp
+    val darkTrackingBoost = if (isDark) 0.08.sp else 0.sp
+
+    val baseBodyLineHeight = if (isReadingSerif) 26.sp else 24.sp
+    val bodyLineHeight = baseBodyLineHeight + darkLeadingBoost
+    val bodyLetterSpacing = (if (noteFont == AppFontChoice.CLEAN_MONO) 0.sp else 0.1.sp) + darkTrackingBoost
+    val secondaryLetterSpacing = (if (noteFont == AppFontChoice.CLEAN_MONO) 0.sp else 0.15.sp) + darkTrackingBoost
 
     val materialTypography = Typography(
         headlineLarge = TextStyle(
-            fontFamily = scriptureFamily,
-            fontWeight = FontWeight.SemiBold,
+            fontFamily = NewsreaderFontFamily,
+            fontWeight = FontWeight.Medium,
             fontSize = 28.sp,
-            lineHeight = 36.sp,
-            letterSpacing = (-0.2).sp
+            lineHeight = 34.sp,
+            letterSpacing = (-0.3).sp
         ),
         headlineMedium = TextStyle(
-            fontFamily = scriptureFamily,
+            fontFamily = NewsreaderFontFamily,
             fontWeight = FontWeight.Medium,
-            fontSize = 22.sp,
-            lineHeight = 30.sp
+            fontSize = 23.sp,
+            lineHeight = 30.sp,
+            letterSpacing = (-0.2).sp
         ),
         titleLarge = TextStyle(
-            fontFamily = bodyFamily,
-            fontWeight = FontWeight.SemiBold,
+            fontFamily = NewsreaderFontFamily,
+            fontWeight = FontWeight.Medium,
             fontSize = 19.sp,
-            lineHeight = 26.sp
+            lineHeight = 25.sp,
+            letterSpacing = (-0.1).sp
         ),
         titleMedium = TextStyle(
-            fontFamily = bodyFamily,
+            fontFamily = PlusJakartaSansFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
+            fontSize = 15.5.sp,
             lineHeight = 22.sp,
-            letterSpacing = 0.1.sp
+            letterSpacing = 0.05.sp
         ),
         bodyLarge = TextStyle(
             fontFamily = bodyFamily,
@@ -78,57 +123,75 @@ fun buildLinkTypography(
             fontFamily = bodyFamily,
             fontWeight = FontWeight.Normal,
             fontSize = 14.sp,
-            lineHeight = 21.sp,
-            letterSpacing = bodyLetterSpacing
+            lineHeight = 21.sp + darkLeadingBoost,
+            letterSpacing = secondaryLetterSpacing
         ),
         labelLarge = TextStyle(
-            fontFamily = bodyFamily,
+            fontFamily = PlusJakartaSansFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
             lineHeight = 18.sp,
             letterSpacing = 0.2.sp
         ),
         labelMedium = TextStyle(
-            fontFamily = bodyFamily,
+            fontFamily = PlusJakartaSansFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 12.sp,
             lineHeight = 16.sp,
-            letterSpacing = 0.3.sp
+            letterSpacing = 0.25.sp,
+            fontFeatureSettings = "tnum"
         ),
         labelSmall = TextStyle(
-            fontFamily = bodyFamily,
+            fontFamily = PlusJakartaSansFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 11.sp,
             lineHeight = 14.sp,
-            letterSpacing = 0.4.sp
+            letterSpacing = 0.25.sp,
+            fontFeatureSettings = "tnum"
         )
     )
 
     val extended = LinkTextStyles(
         wordmark = TextStyle(
-            fontFamily = FontFamily.Serif,
+            fontFamily = NewsreaderFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 24.sp,
-            letterSpacing = 1.2.sp
+            fontSize = 25.sp,
+            lineHeight = 28.sp,
+            letterSpacing = 1.4.sp
         ),
         scriptureQuote = TextStyle(
             fontFamily = scriptureFamily,
             fontWeight = FontWeight.Normal,
             fontStyle = FontStyle.Italic,
-            fontSize = 17.sp,
-            lineHeight = 27.sp,
-            letterSpacing = 0.15.sp
+            fontSize = 17.5.sp,
+            lineHeight = 28.sp + darkLeadingBoost,
+            letterSpacing = 0.1.sp + darkTrackingBoost
         ),
         scriptureReference = TextStyle(
-            fontFamily = scriptureFamily,
+            fontFamily = PlusJakartaSansFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-            letterSpacing = 0.3.sp
+            fontSize = 12.5.sp,
+            lineHeight = 17.sp,
+            letterSpacing = 0.25.sp
         ),
         noteBody = materialTypography.bodyLarge,
         cardTitle = materialTypography.titleMedium,
-        subtleLabel = materialTypography.labelMedium
+        subtleLabel = materialTypography.labelMedium,
+        editorialKicker = TextStyle(
+            fontFamily = PlusJakartaSansFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 10.5.sp,
+            lineHeight = 14.sp,
+            letterSpacing = 1.6.sp
+        ),
+        monoMeta = TextStyle(
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            letterSpacing = 0.sp,
+            fontFeatureSettings = "tnum"
+        )
     )
 
     return materialTypography to extended

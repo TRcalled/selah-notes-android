@@ -4,14 +4,12 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -23,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,7 +32,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -72,66 +68,41 @@ fun CalmVerseBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 22.dp)
+                .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = colors.accentContainer
-                ) {
-                    Text(
-                        text = if (verse.isTagalog) "Tagalog" else "English",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onAccentContainer,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = colors.surfaceSubtle
-                ) {
-                    Text(
-                        text = "BLB · ${preferredTranslation.label}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.inkSecondary,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                    )
-                }
-            }
+            Text(
+                text = "${if (verse.isTagalog) "TAGALOG" else "ENGLISH"}  ·  BLB ${preferredTranslation.label}",
+                style = styles.editorialKicker,
+                color = colors.accentText
+            )
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = verse.normalizedText,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = colors.inkPrimary
-                )
-                Text(
-                    text = if (verse.isTagalog && !verse.normalizedText.startsWith(verse.book.canonicalEnglish, ignoreCase = true)) {
-                        "Also known as ${verse.canonicalDisplay} · ready to read or save"
-                    } else {
-                        "Open to read the passage, pin it, or lift it up in prayer"
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.inkMuted
-                )
-            }
+            Text(
+                text = verse.normalizedText,
+                style = MaterialTheme.typography.headlineMedium,
+                color = colors.inkPrimary
+            )
+            Text(
+                text = if (verse.isTagalog && !verse.normalizedText.startsWith(verse.book.canonicalEnglish, ignoreCase = true)) {
+                    "Also known as ${verse.canonicalDisplay} · ready to read or save"
+                } else {
+                    "Open to read the passage, pin it, or lift it up in prayer"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.inkMuted
+            )
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Primary Open in BLB action
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = colors.accent,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickable {
+                    .defaultMinSize(minHeight = 50.dp)
+                    .tactileScaleClick {
                         val opened = BlbUrlMapper.openInBlb(context, verse, preferredTranslation)
                         if (!opened) {
                             Toast.makeText(
@@ -152,7 +123,7 @@ fun CalmVerseBottomSheet(
                         imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
                         contentDescription = null,
                         tint = colors.onAccent,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -164,59 +135,67 @@ fun CalmVerseBottomSheet(
                 }
             }
 
-            if (onPinKeyVerse != null) {
-                VerseActionRow(
-                    icon = Icons.Outlined.PushPin,
-                    title = "Pin as Key Verse",
-                    subtitle = "Highlight this reference at the top of your note",
-                    onClick = {
-                        onPinKeyVerse(verse.normalizedText)
-                        onDismiss()
-                    }
-                )
-            }
+            Spacer(modifier = Modifier.height(4.dp))
 
-            if (onSaveToReflect != null) {
-                VerseActionRow(
-                    icon = Icons.Outlined.BookmarkAdd,
-                    title = "Save to Remember & Reflect",
-                    subtitle = "Let this verse gently return on your Home screen",
-                    onClick = {
-                        onSaveToReflect(verse.normalizedText)
-                        onDismiss()
-                    }
-                )
-            }
-
-            VerseActionRow(
-                icon = Icons.Outlined.ContentCopy,
-                title = "Copy Reference",
-                subtitle = verse.normalizedText,
-                onClick = {
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("Verse Reference", verse.normalizedText))
-                    Toast.makeText(context, "Copied ${verse.normalizedText}", Toast.LENGTH_SHORT).show()
-                    onDismiss()
+            // Flat hairline-divided action rows (no nested boxed cards or icon squares)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (onPinKeyVerse != null) {
+                    VerseActionRow(
+                        icon = Icons.Outlined.PushPin,
+                        title = "Pin as Key Verse",
+                        subtitle = "Highlight this reference at the top of your note",
+                        onClick = {
+                            onPinKeyVerse(verse.normalizedText)
+                            onDismiss()
+                        }
+                    )
+                    HairlineDivider()
                 }
-            )
 
-            if (onAddToPrayers != null) {
+                if (onSaveToReflect != null) {
+                    VerseActionRow(
+                        icon = Icons.Outlined.BookmarkAdd,
+                        title = "Save to Remember & Reflect",
+                        subtitle = "Let this verse gently return on your Home screen",
+                        onClick = {
+                            onSaveToReflect(verse.normalizedText)
+                            onDismiss()
+                        }
+                    )
+                    HairlineDivider()
+                }
+
                 VerseActionRow(
-                    icon = Icons.Outlined.FavoriteBorder,
-                    title = "Add to Prayers",
-                    subtitle = "Turn this passage into a prayer item",
+                    icon = Icons.Outlined.ContentCopy,
+                    title = "Copy Reference",
+                    subtitle = verse.normalizedText,
                     onClick = {
-                        onAddToPrayers(verse.normalizedText)
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        clipboard?.setPrimaryClip(ClipData.newPlainText("Verse Reference", verse.normalizedText))
+                        Toast.makeText(context, "Copied ${verse.normalizedText}", Toast.LENGTH_SHORT).show()
                         onDismiss()
                     }
                 )
+
+                if (onAddToPrayers != null) {
+                    HairlineDivider()
+                    VerseActionRow(
+                        icon = LinkIcons.NavPrayers,
+                        title = "Add to Prayers",
+                        subtitle = "Turn this passage into a prayer item",
+                        onClick = {
+                            onAddToPrayers(verse.normalizedText)
+                            onDismiss()
+                        }
+                    )
+                }
             }
 
             Text(
                 text = "“${verse.normalizedText}” — offline Bible reading arrives in a future update.",
                 style = styles.subtleLabel,
                 color = colors.inkMuted,
-                modifier = Modifier.padding(top = 4.dp)
+                modifier = Modifier.padding(top = 6.dp)
             )
         }
     }
@@ -230,46 +209,32 @@ private fun VerseActionRow(
     onClick: () -> Unit
 ) {
     val colors = LocalLinkColors.current
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineSoft),
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .defaultMinSize(minHeight = 56.dp)
             .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(colors.accentContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = colors.onAccentContainer,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.inkPrimary
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.inkMuted
-                )
-            }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.accentText,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.inkPrimary
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.inkMuted
+            )
         }
     }
 }

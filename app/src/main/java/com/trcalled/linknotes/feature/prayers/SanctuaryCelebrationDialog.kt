@@ -1,13 +1,13 @@
 package com.trcalled.linknotes.feature.prayers
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -33,13 +34,11 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,12 +46,14 @@ import androidx.compose.ui.window.Dialog
 import com.trcalled.linknotes.core.data.PrayerEntity
 import com.trcalled.linknotes.core.theme.LocalLinkColors
 import com.trcalled.linknotes.core.theme.LocalReduceMotion
+import com.trcalled.linknotes.core.theme.NewsreaderFontFamily
+import com.trcalled.linknotes.core.ui.LinkEaseOutQuart
+import com.trcalled.linknotes.core.ui.LinkIcons
 import kotlinx.coroutines.launch
 
 /**
  * Calm Sanctuary Celebration when marking a prayer Answered:
- * Checkmark path draw + warm glow ring pulse + gentle haptic tap +
- * "Want to record your testimony?" prompt.
+ * Oil lamp icon + quiet ring pulse + gentle haptic tap + Newsreader heading.
  */
 @Composable
 fun SanctuaryCelebrationDialog(
@@ -67,7 +68,7 @@ fun SanctuaryCelebrationDialog(
     var testimonyText by remember(prayer.id) { mutableStateOf(prayer.testimonyNote) }
 
     val ringPulse = remember { Animatable(if (reduceMotion) 1f else 0f) }
-    val checkProgress = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    val lampFade = remember { Animatable(if (reduceMotion) 1f else 0f) }
 
     LaunchedEffect(Unit) {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -75,12 +76,12 @@ fun SanctuaryCelebrationDialog(
         launch {
             ringPulse.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 820, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 720, easing = LinkEaseOutQuart)
             )
         }
-        checkProgress.animateTo(
+        lampFade.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 480, easing = LinkEaseOutQuart)
         )
     }
 
@@ -90,7 +91,7 @@ fun SanctuaryCelebrationDialog(
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = colors.surfaceElevated,
-            shadowElevation = 8.dp
+            shadowElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
@@ -99,68 +100,57 @@ fun SanctuaryCelebrationDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Warm glow ring pulse + drawn checkmark
+                // Quiet olive/lamp ring pulse
                 Box(
                     modifier = Modifier
-                        .size(92.dp)
+                        .size(84.dp)
                         .drawWithCache {
                             val center = Offset(size.width / 2f, size.height / 2f)
                             val radius = size.minDimension * 0.48f
                             val halo = Brush.radialGradient(
                                 colors = listOf(
-                                    warmGold.copy(alpha = 0.36f),
-                                    colors.accent.copy(alpha = 0.22f),
+                                    warmGold.copy(alpha = 0.24f),
+                                    colors.accent.copy(alpha = 0.14f),
                                     Color.Transparent
                                 ),
                                 center = center,
                                 radius = radius * 1.15f
                             )
-                            val checkPath = Path().apply {
-                                moveTo(size.width * 0.30f, size.height * 0.52f)
-                                lineTo(size.width * 0.44f, size.height * 0.66f)
-                                lineTo(size.width * 0.72f, size.height * 0.36f)
-                            }
-                            val pm = PathMeasure().apply { setPath(checkPath, false) }
-                            val drawn = Path()
-                            val stroke = Stroke(
-                                width = 4.dp.toPx(),
-                                cap = StrokeCap.Round,
-                                join = StrokeJoin.Round
-                            )
-                            val ringStroke = Stroke(width = 2.dp.toPx())
+                            val ringStroke = Stroke(width = 1.2.dp.toPx())
 
                             onDrawBehind {
                                 val p = ringPulse.value
                                 drawCircle(
                                     brush = halo,
-                                    radius = radius * (0.65f + 0.50f * p),
+                                    radius = radius * (0.65f + 0.45f * p),
                                     center = center,
                                     alpha = p
                                 )
                                 drawCircle(
-                                    color = colors.accentContainer,
-                                    radius = radius * 0.66f,
-                                    center = center
-                                )
-                                drawCircle(
-                                    color = warmGold.copy(alpha = (1f - p * 0.55f) * 0.7f),
-                                    radius = radius * (0.66f + 0.28f * p),
+                                    color = warmGold.copy(alpha = (1f - p * 0.4f) * 0.65f),
+                                    radius = radius * (0.64f + 0.22f * p),
                                     center = center,
                                     style = ringStroke
                                 )
-                                val cp = checkProgress.value
-                                if (cp > 0f) {
-                                    drawn.rewind()
-                                    pm.getSegment(0f, pm.length * cp, drawn, true)
-                                    drawPath(
-                                        path = drawn,
-                                        color = colors.accent,
-                                        style = stroke
-                                    )
-                                }
                             }
-                        }
-                )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = LinkIcons.TestimonyLamp,
+                        contentDescription = null,
+                        tint = colors.accentText,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .graphicsLayer {
+                                val p = lampFade.value
+                                alpha = p
+                                val s = 0.90f + 0.10f * p
+                                scaleX = s
+                                scaleY = s
+                            }
+                    )
+                }
 
                 Text(
                     text = "Prayer answered",
@@ -170,6 +160,8 @@ fun SanctuaryCelebrationDialog(
                 )
                 Text(
                     text = "“${prayer.title}”",
+                    fontFamily = NewsreaderFontFamily,
+                    fontStyle = FontStyle.Italic,
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.accentText,
                     textAlign = TextAlign.Center
@@ -201,7 +193,7 @@ fun SanctuaryCelebrationDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -210,20 +202,24 @@ fun SanctuaryCelebrationDialog(
                 ) {
                     TextButton(
                         onClick = { onConfirmAnswered("", false) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text("Just mark answered", color = colors.inkSecondary)
+                        Text("Skip note", color = colors.inkSecondary)
                     }
                     Button(
                         onClick = {
                             onConfirmAnswered(testimonyText.trim(), testimonyText.isNotBlank())
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(999.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.accent,
                             contentColor = colors.onAccent
                         ),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
                     ) {
                         Text("Save testimony", fontWeight = FontWeight.SemiBold)
                     }
