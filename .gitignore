@@ -1,0 +1,27 @@
+# Android / Gradle build outputs and caches
+*.iml
+.gradle/
+build/
+**/build/
+.idea/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Local machine configuration & secrets
+local.properties
+*.jks
+*.keystore
+
+# Logs & temporary files
+*.log
+hs_err_pid*
+replay_pid*
+.DS_Store
+Thumbs.db
