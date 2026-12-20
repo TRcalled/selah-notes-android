@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Maps the 4 offline font choices to Compose built-in FontFamily fallbacks so no missing
- * @font/*.ttf resources are referenced while keeping distinct, eye-friendly editorial voices.
+ * font resources are referenced while keeping distinct, eye-friendly editorial voices.
  */
 fun AppFontChoice.toComposeFontFamily(): FontFamily = when (this) {
     AppFontChoice.SANS -> FontFamily.SansSerif
