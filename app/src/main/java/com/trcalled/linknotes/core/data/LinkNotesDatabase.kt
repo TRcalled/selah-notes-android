@@ -7,23 +7,31 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 
-class NoteConverters {
+class LinkTypeConverters {
     @TypeConverter
     fun fromNoteMode(mode: NoteMode): String = mode.name
 
     @TypeConverter
     fun toNoteMode(value: String): NoteMode =
         NoteMode.entries.firstOrNull { it.name == value } ?: NoteMode.SERMON
+
+    @TypeConverter
+    fun fromPrayerStatus(status: PrayerStatus): String = status.name
+
+    @TypeConverter
+    fun toPrayerStatus(value: String): PrayerStatus =
+        PrayerStatus.entries.firstOrNull { it.name == value } ?: PrayerStatus.PRAYING
 }
 
 @Database(
-    entities = [NoteEntity::class],
-    version = 1,
+    entities = [NoteEntity::class, PrayerEntity::class],
+    version = 2,
     exportSchema = true
 )
-@TypeConverters(NoteConverters::class)
+@TypeConverters(LinkTypeConverters::class)
 abstract class LinkNotesDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
+    abstract fun prayerDao(): PrayerDao
 
     companion object {
         @Volatile
@@ -35,7 +43,10 @@ abstract class LinkNotesDatabase : RoomDatabase() {
                     context.applicationContext,
                     LinkNotesDatabase::class.java,
                     "link_notes.db"
-                ).build().also { instance = it }
+                )
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build()
+                    .also { instance = it }
             }
         }
     }

@@ -1,0 +1,905 @@
+package com.trcalled.linknotes.feature.editor
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import com.trcalled.linknotes.core.bible.DetectedVerse
+import com.trcalled.linknotes.core.bible.VerseDetector
+import com.trcalled.linknotes.core.data.AppPreferences
+import com.trcalled.linknotes.core.data.NoteEntity
+import com.trcalled.linknotes.core.data.NoteMode
+import com.trcalled.linknotes.core.data.PrayerEntity
+import com.trcalled.linknotes.core.formatter.FormatOptions
+import com.trcalled.linknotes.core.formatter.LocalAutoFormatter
+import com.trcalled.linknotes.core.theme.LocalLinkColors
+import com.trcalled.linknotes.core.theme.LocalLinkTextStyles
+import com.trcalled.linknotes.core.ui.AmbientSanctuaryBackdrop
+import com.trcalled.linknotes.core.ui.CalmVerseBottomSheet
+import com.trcalled.linknotes.core.ui.icon
+import com.trcalled.linknotes.feature.prayers.PrayerEditorBottomSheet
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NoteEditorScreen(
+    initialNoteId: Long?,
+    initialMode: NoteMode,
+    preferences: AppPreferences,
+    allNotes: List<NoteEntity>,
+    onLoadNote: suspend (Long) -> NoteEntity?,
+    onDecodeSections: (String) -> Map<String, String>,
+    onEncodeSections: (Map<String, String>) -> String,
+    onSaveNote: suspend (NoteEntity) -> Long,
+    onDeleteNote: suspend (Long) -> Unit,
+    onSavePrayer: (PrayerEntity) -> Unit,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalLinkColors.current
+    val styles = LocalLinkTextStyles.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var loaded by remember(initialNoteId) { mutableStateOf(initialNoteId == null) }
+    var noteId by remember(initialNoteId) { mutableLongStateOf(initialNoteId ?: 0L) }
+    var createdAt by remember(initialNoteId) { mutableLongStateOf(0L) }
+    var updatedAt by remember(initialNoteId) { mutableLongStateOf(0L) }
+
+    var mode by remember(initialNoteId, initialMode) { mutableStateOf(initialMode) }
+    var title by remember(initialNoteId) { mutableStateOf("") }
+    var bodyField by remember(initialNoteId) { mutableStateOf(TextFieldValue("")) }
+    var speaker by remember(initialNoteId) { mutableStateOf("") }
+    var series by remember(initialNoteId) { mutableStateOf("") }
+    var churchOrEvent by remember(initialNoteId) { mutableStateOf("") }
+    var passage by remember(initialNoteId) { mutableStateOf("") }
+    var keyVerse by remember(initialNoteId) { mutableStateOf("") }
+    var tags by remember(initialNoteId) { mutableStateOf(emptyList<String>()) }
+    var sections by remember(initialNoteId) { mutableStateOf(emptyMap<String, String>()) }
+    var isPinnedToReflect by remember(initialNoteId) { mutableStateOf(false) }
+
+    var headerExpanded by remember(initialNoteId) {
+        mutableStateOf(preferences.showMetadataByDefault || initialMode == NoteMode.DEVOTION)
+    }
+    var showModeMenu by remember { mutableStateOf(false) }
+    var showMoreMenu by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showVerseInsertDialog by remember { mutableStateOf(false) }
+    var showShareSheet by remember { mutableStateOf(false) }
+    var selectedVerse by remember { mutableStateOf<DetectedVerse?>(null) }
+    var pendingPrayerDraft by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var dirty by remember(initialNoteId) { mutableStateOf(false) }
+    var saveStatus by remember { mutableStateOf("Saved") }
+
+    LaunchedEffect(initialNoteId) {
+        if (initialNoteId != null && initialNoteId > 0L) {
+            val existing = onLoadNote(initialNoteId)
+            if (existing != null) {
+                noteId = existing.id
+                createdAt = existing.createdAtEpochMs
+                updatedAt = existing.updatedAtEpochMs
+                mode = existing.mode
+                title = existing.title
+                bodyField = TextFieldValue(existing.body, TextRange(existing.body.length))
+                speaker = existing.speaker
+                series = existing.series
+                churchOrEvent = existing.churchOrEvent
+                passage = existing.passage
+                keyVerse = existing.keyVerse
+                tags = existing.tagList()
+                sections = onDecodeSections(existing.structuredSectionsJson)
+                isPinnedToReflect = existing.isPinnedToReflect
+            }
+            loaded = true
+        }
+    }
+
+    suspend fun persistNow(): Long {
+        val hasContent = title.isNotBlank() ||
+            bodyField.text.isNotBlank() ||
+            speaker.isNotBlank() ||
+            series.isNotBlank() ||
+            churchOrEvent.isNotBlank() ||
+            passage.isNotBlank() ||
+            keyVerse.isNotBlank() ||
+            tags.isNotEmpty() ||
+            sections.values.any { it.isNotBlank() }
+
+        if (!hasContent && noteId == 0L) {
+            saveStatus = "Draft"
+            return 0L
+        }
+
+        val entity = NoteEntity(
+            id = noteId,
+            mode = mode,
+            title = title.trim(),
+            body = bodyField.text,
+            speaker = speaker.trim(),
+            series = series.trim(),
+            churchOrEvent = churchOrEvent.trim(),
+            passage = passage.trim(),
+            keyVerse = keyVerse.trim(),
+            tags = tags.joinToString(", "),
+            structuredSectionsJson = onEncodeSections(sections),
+            isPinnedToReflect = isPinnedToReflect,
+            createdAtEpochMs = createdAt,
+            updatedAtEpochMs = System.currentTimeMillis()
+        )
+        val savedId = onSaveNote(entity)
+        noteId = savedId
+        updatedAt = entity.updatedAtEpochMs
+        if (createdAt == 0L) createdAt = updatedAt
+        dirty = false
+        saveStatus = "Saved"
+        return savedId
+    }
+
+    // Gentle debounced auto-save
+    LaunchedEffect(
+        loaded, dirty, mode, title, bodyField.text, speaker, series,
+        churchOrEvent, passage, keyVerse, tags, sections, isPinnedToReflect
+    ) {
+        if (!loaded || !dirty) return@LaunchedEffect
+        saveStatus = "Saving…"
+        delay(500L)
+        persistNow()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            if (dirty) {
+                scope.launch { persistNow() }
+            }
+        }
+    }
+
+    // Smart context suggestions extracted offline from current note
+    val contextItems = remember(passage, keyVerse, bodyField.text) {
+        val items = mutableListOf<SmartContextItem>()
+        val combined = listOf(keyVerse, passage, bodyField.text).joinToString("\n")
+        VerseDetector.detectUniqueNormalized(combined).take(6).forEach { verse ->
+            items += SmartContextItem(SmartContextItem.Kind.VERSE, verse.normalizedText, verse)
+        }
+        bodyField.text.lineSequence()
+            .map { it.trim() }
+            .filter { it.startsWith(">> ") && it.length > 3 }
+            .take(3)
+            .forEach { line ->
+                items += SmartContextItem(SmartContextItem.Kind.TAKEAWAY, line.removePrefix(">> ").trim())
+            }
+        bodyField.text.lineSequence()
+            .map { it.trim() }
+            .filter { Regex("^(\\d+|[IVX]+)\\.\\s+\\S").containsMatchIn(it) }
+            .take(2)
+            .forEach { line ->
+                items += SmartContextItem(SmartContextItem.Kind.OUTLINE_POINT, line)
+            }
+        items
+    }
+
+    fun markDirty() {
+        dirty = true
+    }
+
+    fun insertAtCursor(snippet: String) {
+        val current = bodyField.text
+        val start = bodyField.selection.start.coerceIn(0, current.length)
+        val end = bodyField.selection.end.coerceIn(0, current.length)
+        val needsNewline = start > 0 && current[start - 1] != '\n' && snippet.startsWith("\n")
+        val actualInsert = if (!needsNewline && snippet.startsWith("\n")) snippet.removePrefix("\n") else snippet
+        val updated = current.substring(0, start) + actualInsert + current.substring(end)
+        val newCursor = (start + actualInsert.length).coerceIn(0, updated.length)
+        bodyField = TextFieldValue(updated, TextRange(newCursor))
+        markDirty()
+    }
+
+    fun runTidyUp() {
+        val before = bodyField
+        val result = LocalAutoFormatter.format(
+            input = before.text,
+            options = FormatOptions(
+                normalizeVerseRefs = preferences.autoNormalizeRefs,
+                normalizeCallouts = preferences.autoCallouts,
+                cleanBulletsAndOutlines = true,
+                collapseExtraBlankLines = true
+            )
+        )
+        if (result.changed) {
+            bodyField = TextFieldValue(result.formattedText, TextRange(result.formattedText.length))
+            markDirty()
+        }
+        scope.launch {
+            val action = snackbarHostState.showSnackbar(
+                message = result.summaryMessage(),
+                actionLabel = if (result.changed) "Undo" else null,
+                duration = SnackbarDuration.Short
+            )
+            if (action == SnackbarResult.ActionPerformed) {
+                bodyField = before
+                markDirty()
+            }
+        }
+    }
+
+    val cleanSummaryText = remember(
+        mode, title, speaker, series, churchOrEvent, passage, keyVerse, tags, sections, bodyField.text, updatedAt
+    ) {
+        EditorSummaryBuilder.buildCleanSummary(
+            mode, title, speaker, series, churchOrEvent, passage, keyVerse, tags, sections, bodyField.text, updatedAt
+        )
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
+        AmbientSanctuaryBackdrop()
+
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            contentWindowInsets = WindowInsets.statusBars,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            bottomBar = {
+                EditorQuickToolbar(
+                    contextItems = contextItems,
+                    onVerseChipTap = { verse -> selectedVerse = verse },
+                    onTakeawayTap = { text ->
+                        scope.launch {
+                            isPinnedToReflect = true
+                            markDirty()
+                            persistNow()
+                            val res = snackbarHostState.showSnackbar(
+                                message = "Saved to Remember & Reflect",
+                                actionLabel = "Pray this",
+                                duration = SnackbarDuration.Short
+                            )
+                            if (res == SnackbarResult.ActionPerformed) {
+                                pendingPrayerDraft = text.take(80) to keyVerse
+                            }
+                        }
+                    },
+                    onOutlinePointTap = { point ->
+                        pendingPrayerDraft = point.take(80) to (VerseDetector.detectFirst(point)?.normalizedText ?: keyVerse)
+                    },
+                    onInsertVerseClick = { showVerseInsertDialog = true },
+                    onInsertTakeawayClick = { insertAtCursor("\n>> ") },
+                    onInsertBulletClick = { insertAtCursor("\n• ") },
+                    onInsertNumberClick = {
+                        val nextNum = countNextOutlineNumber(bodyField.text)
+                        insertAtCursor("\n$nextNum. ")
+                    },
+                    onAddPrayerClick = {
+                        scope.launch {
+                            persistNow()
+                            pendingPrayerDraft = title.ifBlank { "" } to keyVerse.ifBlank { passage }
+                        }
+                    },
+                    onTidyUpClick = { runTidyUp() },
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .imePadding()
+                )
+            }
+        ) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                // Top Bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    IconButton(
+                        onClick = {
+                            scope.launch {
+                                persistNow()
+                                onNavigateBack()
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Save and go back",
+                            tint = colors.inkPrimary
+                        )
+                    }
+
+                    Box {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = colors.accentContainer,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { showModeMenu = true }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = mode.icon(),
+                                    contentDescription = null,
+                                    tint = colors.onAccentContainer,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = mode.shortLabel,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.onAccentContainer
+                                )
+                            }
+                        }
+
+                        DropdownMenu(
+                            expanded = showModeMenu,
+                            onDismissRequest = { showModeMenu = false },
+                            containerColor = colors.surfaceElevated
+                        ) {
+                            NoteMode.entries.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option.displayName, color = colors.inkPrimary) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = option.icon(),
+                                            contentDescription = null,
+                                            tint = if (option == mode) colors.accent else colors.inkMuted
+                                        )
+                                    },
+                                    onClick = {
+                                        mode = option
+                                        showModeMenu = false
+                                        markDirty()
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = saveStatus,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.inkMuted,
+                            modifier = Modifier.padding(end = 2.dp)
+                        )
+                        IconButton(
+                            onClick = {
+                                isPinnedToReflect = !isPinnedToReflect
+                                markDirty()
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (isPinnedToReflect) "Pinned to Remember & Reflect"
+                                        else "Removed from Remember & Reflect"
+                                    )
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = if (isPinnedToReflect) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                                contentDescription = "Save to Remember & Reflect",
+                                tint = if (isPinnedToReflect) colors.accent else colors.inkSecondary
+                            )
+                        }
+                        IconButton(onClick = { showShareSheet = true }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Share,
+                                contentDescription = "Share or copy summary",
+                                tint = colors.inkSecondary
+                            )
+                        }
+                        Box {
+                            IconButton(onClick = { showMoreMenu = true }) {
+                                Icon(
+                                    imageVector = Icons.Outlined.MoreVert,
+                                    contentDescription = "More options",
+                                    tint = colors.inkSecondary
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showMoreMenu,
+                                onDismissRequest = { showMoreMenu = false },
+                                containerColor = colors.surfaceElevated
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Delete note", color = colors.inkPrimary) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.DeleteOutline,
+                                            contentDescription = null,
+                                            tint = colors.inkMuted
+                                        )
+                                    },
+                                    onClick = {
+                                        showMoreMenu = false
+                                        showDeleteConfirm = true
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Scrollable writing canvas
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 6.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Editorial Title Field
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        if (title.isEmpty()) {
+                            Text(
+                                text = when (mode) {
+                                    NoteMode.DEVOTION -> "Today's quiet title…"
+                                    NoteMode.SERMON -> "Sermon title…"
+                                    NoteMode.CONFERENCE -> "Session title…"
+                                    NoteMode.BIBLE_STUDY -> "Study title…"
+                                    NoteMode.OUTLINE -> "Message or lesson title…"
+                                },
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = colors.inkMuted.copy(alpha = 0.7f)
+                            )
+                        }
+                        BasicTextField(
+                            value = title,
+                            onValueChange = {
+                                title = it
+                                markDirty()
+                            },
+                            textStyle = MaterialTheme.typography.headlineMedium.copy(color = colors.inkPrimary),
+                            cursorBrush = SolidColor(colors.accent),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    // Collapsible Mode Header Fields
+                    NoteEditorHeaderFields(
+                        mode = mode,
+                        expanded = headerExpanded,
+                        onToggleExpanded = { headerExpanded = !headerExpanded },
+                        speaker = speaker,
+                        onSpeakerChange = { speaker = it; markDirty() },
+                        series = series,
+                        onSeriesChange = { series = it; markDirty() },
+                        churchOrEvent = churchOrEvent,
+                        onChurchOrEventChange = { churchOrEvent = it; markDirty() },
+                        passage = passage,
+                        onPassageChange = { passage = it; markDirty() },
+                        keyVerse = keyVerse,
+                        onKeyVerseChange = { keyVerse = it; markDirty() },
+                        tags = tags,
+                        onAddTag = { newTag ->
+                            if (tags.none { it.equals(newTag, ignoreCase = true) }) {
+                                tags = tags + newTag
+                                markDirty()
+                            }
+                        },
+                        onRemoveTag = { target ->
+                            tags = tags.filterNot { it == target }
+                            markDirty()
+                        },
+                        sections = sections,
+                        onSectionChange = { key, value ->
+                            sections = sections.toMutableMap().apply { put(key, value) }
+                            markDirty()
+                        },
+                        onVerseClick = { selectedVerse = it }
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    // Distraction-free live writing area
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        if (bodyField.text.isEmpty()) {
+                            Text(
+                                text = "Write freely… Try \"jn 3 16\", \"awit 23 1\", or start a line with \">> \" for a takeaway.",
+                                style = styles.noteBody,
+                                color = colors.inkMuted.copy(alpha = 0.7f)
+                            )
+                        }
+                        BasicTextField(
+                            value = bodyField,
+                            onValueChange = { incoming ->
+                                val smart = if (preferences.autoFormatLive) {
+                                    LocalAutoFormatter.applySmartNewline(
+                                        oldText = bodyField.text,
+                                        newText = incoming.text,
+                                        newCursor = incoming.selection.end
+                                    )
+                                } else {
+                                    null
+                                }
+                                bodyField = if (smart != null) {
+                                    TextFieldValue(smart.first, TextRange(smart.second))
+                                } else {
+                                    incoming
+                                }
+                                markDirty()
+                            },
+                            textStyle = styles.noteBody.copy(color = colors.inkPrimary),
+                            cursorBrush = SolidColor(colors.accent),
+                            minLines = 14,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // Calm Verse Bottom Sheet
+    selectedVerse?.let { verse ->
+        CalmVerseBottomSheet(
+            verse = verse,
+            preferredTranslation = preferences.preferredBlbTranslation,
+            onDismiss = { selectedVerse = null },
+            onPinKeyVerse = { ref ->
+                keyVerse = ref
+                headerExpanded = true
+                markDirty()
+                scope.launch { snackbarHostState.showSnackbar("Pinned $ref as key verse") }
+            },
+            onSaveToReflect = { ref ->
+                if (keyVerse.isBlank()) keyVerse = ref
+                isPinnedToReflect = true
+                markDirty()
+                scope.launch { snackbarHostState.showSnackbar("Saved $ref to Remember & Reflect") }
+            },
+            onAddToPrayers = { ref ->
+                pendingPrayerDraft = "Praying over $ref" to ref
+            }
+        )
+    }
+
+    // Quick Insert Verse Dialog
+    if (showVerseInsertDialog) {
+        InsertVerseDialog(
+            onInsertAndOpen = { rawRef ->
+                val detected = VerseDetector.detectFirst(rawRef)
+                val finalRef = detected?.normalizedText ?: rawRef.trim()
+                if (finalRef.isNotEmpty()) {
+                    insertAtCursor("$finalRef ")
+                    if (detected != null) {
+                        selectedVerse = detected
+                    }
+                }
+                showVerseInsertDialog = false
+            },
+            onInsertOnly = { rawRef ->
+                val detected = VerseDetector.detectFirst(rawRef)
+                val finalRef = detected?.normalizedText ?: rawRef.trim()
+                if (finalRef.isNotEmpty()) {
+                    insertAtCursor("$finalRef ")
+                }
+                showVerseInsertDialog = false
+            },
+            onDismiss = { showVerseInsertDialog = false }
+        )
+    }
+
+    // Quick Prayer Sheet linked to this note
+    pendingPrayerDraft?.let { (initialTitle, initialVerse) ->
+        PrayerEditorBottomSheet(
+            initialNoteId = noteId.takeIf { it > 0L },
+            initialTitle = initialTitle,
+            initialVerseRef = initialVerse,
+            availableNotes = allNotes,
+            onSave = { prayer ->
+                onSavePrayer(prayer)
+                scope.launch { snackbarHostState.showSnackbar("Added to Prayers") }
+            },
+            onDismiss = { pendingPrayerDraft = null }
+        )
+    }
+
+    // Share / Copy Clean Summary Sheet
+    if (showShareSheet) {
+        ShareSummaryBottomSheet(
+            summaryText = cleanSummaryText,
+            onCopy = {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.setPrimaryClip(ClipData.newPlainText("L∫NK Note Summary", cleanSummaryText))
+                Toast.makeText(context, "Copied clean summary", Toast.LENGTH_SHORT).show()
+                showShareSheet = false
+            },
+            onShare = {
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, title.ifBlank { mode.displayName })
+                    putExtra(Intent.EXTRA_TEXT, cleanSummaryText)
+                }
+                context.startActivity(Intent.createChooser(intent, "Share note summary"))
+                showShareSheet = false
+            },
+            onDismiss = { showShareSheet = false }
+        )
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            containerColor = colors.surfaceElevated,
+            title = { Text("Delete this note?", color = colors.inkPrimary) },
+            text = { Text("This note will be removed from your phone.", color = colors.inkSecondary) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        scope.launch {
+                            if (noteId > 0L) onDeleteNote(noteId)
+                            dirty = false
+                            onNavigateBack()
+                        }
+                    }
+                ) {
+                    Text("Delete", color = colors.accentText, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text("Keep note", color = colors.inkMuted)
+                }
+            }
+        )
+    }
+}
+
+private fun countNextOutlineNumber(body: String): Int {
+    val lastNum = body.lineSequence()
+        .mapNotNull { line ->
+            Regex("^\\s*(\\d+)\\.\\s").find(line)?.groupValues?.get(1)?.toIntOrNull()
+        }
+        .lastOrNull()
+    return (lastNum ?: 0) + 1
+}
+
+@Composable
+private fun InsertVerseDialog(
+    onInsertAndOpen: (String) -> Unit,
+    onInsertOnly: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalLinkColors.current
+    var text by remember { mutableStateOf("") }
+    val preview = remember(text) { VerseDetector.detectFirst(text) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surfaceElevated,
+        title = { Text("Insert a Scripture verse", color = colors.inkPrimary) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Type in English or Tagalog — e.g. \"jn 3 16\", \"awit 23 1\", or \"1 cor 13 4-7\".",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.inkMuted
+                )
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    placeholder = { Text("John 3:16 or Awit 23:1") },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.accent,
+                        unfocusedBorderColor = colors.outlineSoft,
+                        focusedTextColor = colors.inkPrimary,
+                        unfocusedTextColor = colors.inkPrimary,
+                        cursorColor = colors.accent
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (preview != null) {
+                    Text(
+                        text = "Detected: ${preview.normalizedText}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.accentText,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onInsertOnly(text) },
+                enabled = text.isNotBlank()
+            ) {
+                Text("Insert", color = colors.accentText, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            Row {
+                if (preview != null) {
+                    TextButton(onClick = { onInsertAndOpen(text) }) {
+                        Text("Insert & Look Up", color = colors.inkPrimary)
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel", color = colors.inkMuted)
+                }
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ShareSummaryBottomSheet(
+    summaryText: String,
+    onCopy: () -> Unit,
+    onShare: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalLinkColors.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surfaceElevated,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Share or copy summary",
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.inkPrimary
+            )
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outlineSoft),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = summaryText.take(600) + if (summaryText.length > 600) "…" else "",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.inkSecondary,
+                    modifier = Modifier.padding(14.dp)
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = colors.surfaceSubtle,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(onClick = onCopy)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 13.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.ContentCopy,
+                            contentDescription = null,
+                            tint = colors.inkPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Copy Summary", fontWeight = FontWeight.SemiBold, color = colors.inkPrimary)
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = colors.accent,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(onClick = onShare)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 13.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Share,
+                            contentDescription = null,
+                            tint = colors.onAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Share", fontWeight = FontWeight.SemiBold, color = colors.onAccent)
+                    }
+                }
+            }
+        }
+    }
+}

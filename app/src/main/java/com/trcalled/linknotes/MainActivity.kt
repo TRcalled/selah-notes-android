@@ -16,9 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trcalled.linknotes.core.theme.LinkNotesTheme
-import com.trcalled.linknotes.core.theme.ReadingMode
-import com.trcalled.linknotes.core.theme.ThemeSettings
 import com.trcalled.linknotes.feature.boot.BootSplashOverlay
 
 class MainActivity : ComponentActivity() {
@@ -37,6 +36,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LinkNotesRoot() {
     val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as LinkNotesApp }
+    val repository = app.repository
+    val prefsRepo = app.preferencesRepository
+
     val systemReduceMotion = remember(context) {
         val scale = runCatching {
             Settings.Global.getFloat(
@@ -48,11 +51,19 @@ private fun LinkNotesRoot() {
         scale == 0f
     }
 
-    var themeSettings by remember { mutableStateOf(ThemeSettings()) }
-    var preAmoledMode by remember { mutableStateOf(ReadingMode.FOLLOW_SYSTEM) }
-    var showBootSplash by rememberSaveable { mutableStateOf(true) }
+    val preferences by prefsRepo.preferences.collectAsStateWithLifecycle()
+    val notes by remember(repository) { repository.observeAllNotes() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val prayers by remember(repository) { repository.observeAllPrayers() }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
 
-    val effectiveReduceMotion = systemReduceMotion || themeSettings.reduceMotionOverride
+    val activeStreak = remember(preferences.devotionStreakCount, preferences.lastDevotionDateIso) {
+        prefsRepo.activeStreak(preferences)
+    }
+
+    var showBootSplash by rememberSaveable { mutableStateOf(true) }
+    val themeSettings = remember(preferences) { preferences.toThemeSettings() }
+    val effectiveReduceMotion = systemReduceMotion || preferences.reduceMotionOverride
 
     LinkNotesTheme(
         settings = themeSettings,
@@ -60,39 +71,15 @@ private fun LinkNotesRoot() {
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             LinkNotesShell(
-                themeSettings = themeSettings,
-                onToggleAmoled = {
-                    if (themeSettings.readingMode == ReadingMode.AMOLED) {
-                        themeSettings = themeSettings.copy(readingMode = preAmoledMode)
-                    } else {
-                        preAmoledMode = themeSettings.readingMode
-                        themeSettings = themeSettings.copy(readingMode = ReadingMode.AMOLED)
-                    }
-                },
-                onUpdateReadingMode = { mode ->
-                    if (mode != ReadingMode.AMOLED) {
-                        preAmoledMode = mode
-                    }
-                    themeSettings = themeSettings.copy(readingMode = mode)
-                },
-                onSelectAccentPreset = { preset ->
-                    themeSettings = themeSettings.copy(accentPreset = preset)
-                },
-                onUpdateCustomHue = { hue ->
-                    themeSettings = themeSettings.copy(
-                        accentPreset = com.trcalled.linknotes.core.theme.AccentPreset.CUSTOM,
-                        customHue = hue
-                    )
-                },
-                onSelectNoteFont = { font ->
-                    themeSettings = themeSettings.copy(noteFont = font)
-                },
-                onToggleReduceMotion = { enabled ->
-                    themeSettings = themeSettings.copy(reduceMotionOverride = enabled)
-                },
-                onReplayBootAnimation = {
-                    showBootSplash = true
-                }
+                preferences = preferences,
+                activeStreakDays = activeStreak,
+                notes = notes,
+                prayers = prayers,
+                repository = repository,
+                onToggleDimSanctuary = { prefsRepo.toggleDimSanctuary() },
+                onUpdatePreferences = { transform -> prefsRepo.update(transform) },
+                onApplyTidinessStyle = { style -> prefsRepo.applyTidinessPreset(style) },
+                onReplayBootAnimation = { showBootSplash = true }
             )
 
             if (showBootSplash) {
