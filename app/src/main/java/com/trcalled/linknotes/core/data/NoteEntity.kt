@@ -2,7 +2,9 @@ package com.trcalled.linknotes.core.data
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
+@Serializable
 @Entity(tableName = "notes")
 data class NoteEntity(
     @PrimaryKey(autoGenerate = true)
@@ -19,9 +21,14 @@ data class NoteEntity(
     val bibleBooks: String = "",
     /** Comma-separated user tags. */
     val tags: String = "",
+    /** Comma-separated relative filenames stored under filesDir/images/. */
+    val imagePaths: String = "",
     /** JSON-encoded map of section label -> user content (SOAP, Outline, etc.). */
     val structuredSectionsJson: String = "",
     val isPinnedToReflect: Boolean = false,
+    /** Timestamp when this Personal Devotion was shared with a mentor / accountability partner. */
+    val sentToPartnerAt: Long? = null,
+    val sentPartnerName: String = "",
     val createdAtEpochMs: Long = 0L,
     val updatedAtEpochMs: Long = 0L
 ) {
@@ -31,6 +38,11 @@ data class NoteEntity(
         .filter { it.isNotEmpty() }
 
     fun bibleBookList(): List<String> = bibleBooks
+        .split(",")
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+
+    fun imagePathList(): List<String> = imagePaths
         .split(",")
         .map { it.trim() }
         .filter { it.isNotEmpty() }

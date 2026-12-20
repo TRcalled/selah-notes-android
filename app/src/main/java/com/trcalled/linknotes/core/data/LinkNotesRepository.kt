@@ -14,6 +14,8 @@ class LinkNotesRepository(
 
     fun observeAllNotes(): Flow<List<NoteEntity>> = noteDao.observeAllNotes()
 
+    suspend fun getAllNotesOnce(): List<NoteEntity> = noteDao.getAllNotesOnce()
+
     fun observePinnedNotes(): Flow<List<NoteEntity>> = noteDao.observePinnedNotes()
 
     fun observeNoteById(noteId: Long): Flow<NoteEntity?> = noteDao.observeNoteById(noteId)
@@ -44,6 +46,34 @@ class LinkNotesRepository(
         return id
     }
 
+    suspend fun replaceAllData(
+        notes: List<NoteEntity>,
+        prayers: List<PrayerEntity>
+    ) {
+        noteDao.deleteAll()
+        prayerDao.deleteAll()
+        noteDao.upsertAll(notes)
+        prayerDao.upsertAll(prayers)
+    }
+
+    suspend fun mergeData(
+        notes: List<NoteEntity>,
+        prayers: List<PrayerEntity>
+    ) {
+        // Assign id = 0 for notes/prayers so existing items are never accidentally clobbered by matching IDs.
+        val existingNotes = noteDao.getAllNotesOnce()
+        val existingKeys = existingNotes.map { "${it.createdAtEpochMs}|${it.title}" }.toSet()
+        val newNotes = notes.filter { "${it.createdAtEpochMs}|${it.title}" !in existingKeys }
+            .map { it.copy(id = 0L) }
+        if (newNotes.isNotEmpty()) noteDao.upsertAll(newNotes)
+
+        val existingPrayers = prayerDao.getAllPrayersOnce()
+        val existingPrayerKeys = existingPrayers.map { "${it.createdAtEpochMs}|${it.title}" }.toSet()
+        val newPrayers = prayers.filter { "${it.createdAtEpochMs}|${it.title}" !in existingPrayerKeys }
+            .map { it.copy(id = 0L, noteId = null) }
+        if (newPrayers.isNotEmpty()) prayerDao.upsertAll(newPrayers)
+    }
+
     suspend fun setPinnedToReflect(noteId: Long, pinned: Boolean) {
         noteDao.setPinnedToReflect(noteId, pinned, System.currentTimeMillis())
     }
@@ -65,6 +95,8 @@ class LinkNotesRepository(
 
     // Prayers & Testimonies
     fun observeAllPrayers(): Flow<List<PrayerEntity>> = prayerDao.observeAllPrayers()
+
+    suspend fun getAllPrayersOnce(): List<PrayerEntity> = prayerDao.getAllPrayersOnce()
 
     fun observeTestimonies(): Flow<List<PrayerEntity>> = prayerDao.observeTestimonies()
 

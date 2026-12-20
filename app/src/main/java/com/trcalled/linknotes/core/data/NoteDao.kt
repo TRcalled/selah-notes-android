@@ -11,6 +11,9 @@ interface NoteDao {
     @Query("SELECT * FROM notes ORDER BY updatedAtEpochMs DESC")
     fun observeAllNotes(): Flow<List<NoteEntity>>
 
+    @Query("SELECT * FROM notes ORDER BY updatedAtEpochMs DESC")
+    suspend fun getAllNotesOnce(): List<NoteEntity>
+
     @Query("SELECT * FROM notes WHERE id = :noteId LIMIT 1")
     fun observeNoteById(noteId: Long): Flow<NoteEntity?>
 
@@ -26,11 +29,17 @@ interface NoteDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(note: NoteEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(notes: List<NoteEntity>)
+
     @Query("UPDATE notes SET isPinnedToReflect = :pinned, updatedAtEpochMs = :updatedAt WHERE id = :noteId")
     suspend fun setPinnedToReflect(noteId: Long, pinned: Boolean, updatedAt: Long)
 
     @Query("DELETE FROM notes WHERE id = :noteId")
     suspend fun deleteById(noteId: Long)
+
+    @Query("DELETE FROM notes")
+    suspend fun deleteAll()
 
     @Query("SELECT COUNT(*) FROM notes")
     suspend fun count(): Int

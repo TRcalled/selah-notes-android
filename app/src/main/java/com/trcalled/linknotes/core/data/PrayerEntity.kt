@@ -2,12 +2,15 @@ package com.trcalled.linknotes.core.data
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class PrayerStatus(val label: String) {
     PRAYING("Praying"),
     ANSWERED("Answered")
 }
 
+@Serializable
 @Entity(tableName = "prayers")
 data class PrayerEntity(
     @PrimaryKey(autoGenerate = true)

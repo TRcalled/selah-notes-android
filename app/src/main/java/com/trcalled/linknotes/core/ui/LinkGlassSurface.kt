@@ -1,6 +1,5 @@
 package com.trcalled.linknotes.core.ui
 
-import android.os.Build
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -16,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -64,8 +62,8 @@ fun Modifier.tactileScaleClick(
 }
 
 /**
- * Subtle warm sanctuary radial wash rendered strictly on a background layer.
- * Uses Android 12+ RenderEffect blur only on this background orb layer so foreground text stays crisp.
+ * Calm ambient gradient backdrop shown behind Liquid Glass screens.
+ * Uses pure radial/linear gradients (no RenderEffect blur) so surfaces stay luminous and crisp on all API 26–35 devices.
  */
 @Composable
 fun AmbientSanctuaryBackdrop(
@@ -75,41 +73,51 @@ fun AmbientSanctuaryBackdrop(
     if (!colors.isGlass || colors.resolvedMode == ResolvedReadingMode.AMOLED) {
         return
     }
-    val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val orbAlpha = if (colors.isDark) 0.24f else 0.30f
-    val warmTint = if (colors.isDark) Color(0xFFD8B888) else Color(0xFFEBD7B8)
+    val topAccentAlpha = if (colors.isDark) 0.22f else 0.16f
+    val warmOrbAlpha = if (colors.isDark) 0.15f else 0.20f
+    val warmTint = if (colors.isDark) Color(0xFFD6B586) else Color(0xFFEBD6B2)
+    val coolTint = colors.accent
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .then(if (supportsBlur) Modifier.blur(48.dp) else Modifier)
             .drawWithCache {
-                val topLeftBrush = Brush.radialGradient(
-                    colors = listOf(colors.accent.copy(alpha = orbAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.16f, size.height * 0.10f),
-                    radius = size.width * 0.72f
+                val baseWash = Brush.verticalGradient(
+                    colors = listOf(
+                        coolTint.copy(alpha = topAccentAlpha * 0.45f),
+                        Color.Transparent,
+                        warmTint.copy(alpha = warmOrbAlpha * 0.35f)
+                    )
                 )
-                val rightMidBrush = Brush.radialGradient(
-                    colors = listOf(warmTint.copy(alpha = orbAlpha * 0.85f), Color.Transparent),
-                    center = Offset(size.width * 0.90f, size.height * 0.32f),
-                    radius = size.width * 0.65f
+                val topLeftOrb = Brush.radialGradient(
+                    colors = listOf(coolTint.copy(alpha = topAccentAlpha), Color.Transparent),
+                    center = Offset(size.width * 0.12f, size.height * 0.08f),
+                    radius = size.width * 0.85f
                 )
-                val bottomBrush = Brush.radialGradient(
-                    colors = listOf(colors.accent.copy(alpha = orbAlpha * 0.65f), Color.Transparent),
-                    center = Offset(size.width * 0.36f, size.height * 0.86f),
-                    radius = size.width * 0.70f
+                val rightMidOrb = Brush.radialGradient(
+                    colors = listOf(warmTint.copy(alpha = warmOrbAlpha), Color.Transparent),
+                    center = Offset(size.width * 0.92f, size.height * 0.34f),
+                    radius = size.width * 0.78f
+                )
+                val bottomLeftOrb = Brush.radialGradient(
+                    colors = listOf(coolTint.copy(alpha = topAccentAlpha * 0.65f), Color.Transparent),
+                    center = Offset(size.width * 0.22f, size.height * 0.88f),
+                    radius = size.width * 0.80f
                 )
                 onDrawBehind {
-                    drawRect(brush = topLeftBrush)
-                    drawRect(brush = rightMidBrush)
-                    drawRect(brush = bottomBrush)
+                    drawRect(brush = baseWash)
+                    drawRect(brush = topLeftOrb)
+                    drawRect(brush = rightMidOrb)
+                    drawRect(brush = bottomLeftOrb)
                 }
             }
     )
 }
 
 /**
- * Primary surface card supporting both calm Soft Paper and frosted Liquid Glass aesthetics.
+ * Primary card container supporting calm Soft Paper and luminous Liquid Glass.
+ * Liquid Glass intentionally avoids blur/shadowElevation/tonalElevation so translucent
+ * cards never render a muddy "damp box" behind rounded edges.
  */
 @Composable
 fun LinkSurfaceCard(
@@ -133,15 +141,23 @@ fun LinkSurfaceCard(
     }
 
     val borderStroke = when {
-        borderColorOverride != null -> BorderStroke(1.dp, borderColorOverride)
+        borderColorOverride != null -> BorderStroke(if (isGlass) 0.8.dp else 1.dp, borderColorOverride)
         isGlass -> BorderStroke(
-            width = 1.dp,
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    colors.glassHighlight,
-                    colors.outlineSoft.copy(alpha = if (colors.isDark) 0.55f else 0.70f),
-                    colors.glassHighlight.copy(alpha = if (colors.isDark) 0.14f else 0.45f)
-                )
+            width = 0.8.dp,
+            brush = Brush.verticalGradient(
+                colors = if (colors.isDark) {
+                    listOf(
+                        Color.White.copy(alpha = 0.24f),
+                        Color.White.copy(alpha = 0.08f),
+                        Color.White.copy(alpha = 0.03f)
+                    )
+                } else {
+                    listOf(
+                        Color.White.copy(alpha = 0.92f),
+                        Color.White.copy(alpha = 0.56f),
+                        colors.outlineSoft.copy(alpha = 0.36f)
+                    )
+                }
             )
         )
         else -> BorderStroke(1.dp, colors.outlineSoft)
@@ -149,16 +165,24 @@ fun LinkSurfaceCard(
 
     val sheenModifier = if (isGlass) {
         Modifier.drawWithCache {
-            val sheen = Brush.verticalGradient(
+            val topSheen = Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = if (colors.isDark) 0.07f else 0.34f),
+                    Color.White.copy(alpha = if (colors.isDark) 0.09f else 0.44f),
+                    Color.White.copy(alpha = if (colors.isDark) 0.02f else 0.08f),
                     Color.Transparent
                 ),
                 startY = 0f,
-                endY = size.height * 0.42f
+                endY = size.height * 0.55f
+            )
+            val rimTint = Brush.verticalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    colors.accent.copy(alpha = if (colors.isDark) 0.04f else 0.025f)
+                )
             )
             onDrawBehind {
-                drawRect(brush = sheen)
+                drawRect(brush = topSheen)
+                drawRect(brush = rimTint)
             }
         }
     } else {
@@ -170,11 +194,8 @@ fun LinkSurfaceCard(
         shape = shape,
         color = fillColor,
         border = borderStroke,
-        shadowElevation = if (isGlass && colors.resolvedMode != ResolvedReadingMode.AMOLED) {
-            maxOf(shadowElevation, 2.dp)
-        } else {
-            shadowElevation
-        }
+        shadowElevation = if (isGlass) 0.dp else shadowElevation,
+        tonalElevation = 0.dp
     ) {
         Box(modifier = sheenModifier) {
             content()

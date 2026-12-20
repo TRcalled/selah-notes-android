@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -78,6 +79,7 @@ import com.trcalled.linknotes.core.theme.LocalReduceMotion
 import com.trcalled.linknotes.core.theme.TidinessStyle
 import com.trcalled.linknotes.core.ui.AmbientSanctuaryBackdrop
 import com.trcalled.linknotes.core.ui.CalmVerseBottomSheet
+import com.trcalled.linknotes.core.updates.VersionComparator
 import com.trcalled.linknotes.feature.editor.NoteEditorScreen
 import com.trcalled.linknotes.feature.home.HomeScreen
 import com.trcalled.linknotes.feature.library.LibraryScreen
@@ -136,6 +138,7 @@ fun LinkNotesShell(
     onUpdatePreferences: ((AppPreferences) -> AppPreferences) -> Unit,
     onApplyTidinessStyle: (TidinessStyle) -> Unit,
     onReplayBootAnimation: () -> Unit,
+    onReplayWalkthrough: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val navController = rememberNavController()
@@ -163,6 +166,10 @@ fun LinkNotesShell(
         }
     }
 
+    val hasUpdateBadge = preferences.latestAvailableVersion.isNotBlank() &&
+        VersionComparator.isNewer(BuildConfig.VERSION_NAME, preferences.latestAvailableVersion) &&
+        preferences.dismissedUpdateVersion != preferences.latestAvailableVersion
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -178,6 +185,7 @@ fun LinkNotesShell(
                 if (!isEditorRoute) {
                     FloatingBottomBar(
                         selectedIndex = selectedTabIndex,
+                        showSettingsDot = hasUpdateBadge,
                         onSelect = ::navigateToTab
                     )
                 }
@@ -261,9 +269,11 @@ fun LinkNotesShell(
                     SettingsScreen(
                         contentPadding = innerPadding,
                         preferences = preferences,
+                        repository = repository,
                         onUpdatePreferences = onUpdatePreferences,
                         onApplyTidinessStyle = onApplyTidinessStyle,
-                        onReplayBootAnimation = onReplayBootAnimation
+                        onReplayBootAnimation = onReplayBootAnimation,
+                        onReplayWalkthrough = onReplayWalkthrough
                     )
                 }
                 composable(
@@ -343,6 +353,7 @@ fun LinkNotesShell(
 @Composable
 private fun FloatingBottomBar(
     selectedIndex: Int,
+    showSettingsDot: Boolean,
     onSelect: (TopLevelDestination) -> Unit
 ) {
     val colors = LocalLinkColors.current
@@ -352,13 +363,13 @@ private fun FloatingBottomBar(
 
     val barBorder = if (colors.isGlass) {
         BorderStroke(
-            width = 1.dp,
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    colors.glassHighlight,
-                    colors.floatingBarBorder,
-                    colors.glassHighlight.copy(alpha = if (colors.isDark) 0.16f else 0.50f)
-                )
+            width = 0.8.dp,
+            brush = Brush.verticalGradient(
+                colors = if (colors.isDark) {
+                    listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.08f))
+                } else {
+                    listOf(Color.White.copy(alpha = 0.92f), colors.floatingBarBorder.copy(alpha = 0.45f))
+                }
             )
         )
     } else {
@@ -376,7 +387,8 @@ private fun FloatingBottomBar(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(28.dp),
             color = colors.floatingBarBackground,
-            shadowElevation = if (colors.isGlass) 10.dp else 6.dp,
+            shadowElevation = if (colors.isGlass) 0.dp else 6.dp,
+            tonalElevation = 0.dp,
             border = barBorder
         ) {
             BoxWithConstraints(
@@ -424,6 +436,7 @@ private fun FloatingBottomBar(
                         FloatingTabItem(
                             destination = destination,
                             selected = selected,
+                            showDot = showSettingsDot && destination == TopLevelDestination.SETTINGS,
                             onClick = { onSelect(destination) },
                             modifier = Modifier
                                 .weight(1f)
@@ -440,6 +453,7 @@ private fun FloatingBottomBar(
 private fun FloatingTabItem(
     destination: TopLevelDestination,
     selected: Boolean,
+    showDot: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -457,12 +471,23 @@ private fun FloatingTabItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-            contentDescription = destination.label,
-            tint = if (selected) colors.onAccentContainer else colors.inkMuted,
-            modifier = Modifier.size(21.dp)
-        )
+        Box {
+            Icon(
+                imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                contentDescription = destination.label,
+                tint = if (selected) colors.onAccentContainer else colors.inkMuted,
+                modifier = Modifier.size(21.dp)
+            )
+            if (showDot) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(colors.accent)
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = destination.label,

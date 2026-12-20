@@ -11,6 +11,9 @@ interface PrayerDao {
     @Query("SELECT * FROM prayers ORDER BY createdAtEpochMs DESC")
     fun observeAllPrayers(): Flow<List<PrayerEntity>>
 
+    @Query("SELECT * FROM prayers ORDER BY createdAtEpochMs DESC")
+    suspend fun getAllPrayersOnce(): List<PrayerEntity>
+
     @Query("SELECT * FROM prayers WHERE status = :status ORDER BY COALESCE(answeredAtEpochMs, createdAtEpochMs) DESC")
     fun observeByStatus(status: PrayerStatus): Flow<List<PrayerEntity>>
 
@@ -22,6 +25,9 @@ interface PrayerDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(prayer: PrayerEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(prayers: List<PrayerEntity>)
 
     @Query(
         "UPDATE prayers SET status = :status, answeredAtEpochMs = :answeredAt, " +
@@ -37,6 +43,9 @@ interface PrayerDao {
 
     @Query("DELETE FROM prayers WHERE id = :prayerId")
     suspend fun deleteById(prayerId: Long)
+
+    @Query("DELETE FROM prayers")
+    suspend fun deleteAll()
 
     @Query("SELECT COUNT(*) FROM prayers")
     suspend fun count(): Int

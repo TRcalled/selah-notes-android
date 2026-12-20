@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,7 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trcalled.linknotes.core.theme.LinkNotesTheme
+import com.trcalled.linknotes.core.updates.GitHubUpdateChecker
+import com.trcalled.linknotes.core.updates.UpdateCheckResult
 import com.trcalled.linknotes.feature.boot.BootSplashOverlay
+import com.trcalled.linknotes.feature.onboarding.OnboardingWalkthroughOverlay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,8 +66,35 @@ private fun LinkNotesRoot() {
     }
 
     var showBootSplash by rememberSaveable { mutableStateOf(true) }
+    var forceShowWalkthrough by rememberSaveable { mutableStateOf(false) }
+
+    // Opt-in Wi-Fi daily update check (never runs unless enabled in Settings)
+    LaunchedEffect(preferences.updateCheckEnabled) {
+        if (!preferences.updateCheckEnabled) return@LaunchedEffect
+        val result = GitHubUpdateChecker.checkForUpdates(
+            context = context,
+            lastCheckEpochMs = preferences.lastUpdateCheckEpochMs,
+            forceManual = false
+        )
+        if (result is UpdateCheckResult.UpdateAvailable) {
+            val now = System.currentTimeMillis()
+            prefsRepo.update {
+                it.copy(
+                    lastUpdateCheckEpochMs = now,
+                    latestAvailableVersion = result.version,
+                    latestReleaseNotes = result.notes,
+                    latestReleaseUrl = result.releaseUrl,
+                    latestApkUrl = result.apkUrl
+                )
+            }
+        } else if (result is UpdateCheckResult.UpToDate) {
+            prefsRepo.update { it.copy(lastUpdateCheckEpochMs = System.currentTimeMillis()) }
+        }
+    }
+
     val themeSettings = remember(preferences) { preferences.toThemeSettings() }
     val effectiveReduceMotion = systemReduceMotion || preferences.reduceMotionOverride
+    val shouldShowOnboarding = !showBootSplash && (!preferences.onboardingCompleted || forceShowWalkthrough)
 
     LinkNotesTheme(
         settings = themeSettings,
@@ -79,8 +110,19 @@ private fun LinkNotesRoot() {
                 onToggleDimSanctuary = { prefsRepo.toggleDimSanctuary() },
                 onUpdatePreferences = { transform -> prefsRepo.update(transform) },
                 onApplyTidinessStyle = { style -> prefsRepo.applyTidinessPreset(style) },
-                onReplayBootAnimation = { showBootSplash = true }
+                onReplayBootAnimation = { showBootSplash = true },
+                onReplayWalkthrough = { forceShowWalkthrough = true }
             )
+
+            if (shouldShowOnboarding) {
+                OnboardingWalkthroughOverlay(
+                    onToggleDimSanctuary = { prefsRepo.toggleDimSanctuary() },
+                    onFinish = {
+                        forceShowWalkthrough = false
+                        prefsRepo.update { it.copy(onboardingCompleted = true) }
+                    }
+                )
+            }
 
             if (showBootSplash) {
                 BootSplashOverlay(

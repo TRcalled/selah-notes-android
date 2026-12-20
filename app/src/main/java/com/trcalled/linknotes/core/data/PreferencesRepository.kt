@@ -45,7 +45,18 @@ class PreferencesRepository(context: Context) {
             autoCallouts = prefs.getBoolean(KEY_AUTO_CALLOUTS, true),
             preferredBlbTranslation = enumOrDefault(prefs.getString(KEY_BLB_TRANSLATION, null), BlbTranslation.ESV),
             devotionStreakCount = prefs.getInt(KEY_STREAK_COUNT, 0),
-            lastDevotionDateIso = prefs.getString(KEY_LAST_DEVOTION_DATE, "") ?: ""
+            lastDevotionDateIso = prefs.getString(KEY_LAST_DEVOTION_DATE, "") ?: "",
+            userName = prefs.getString(KEY_USER_NAME, "") ?: "",
+            churchOrGroup = prefs.getString(KEY_CHURCH_GROUP, "") ?: "",
+            mentorName = prefs.getString(KEY_MENTOR_NAME, "") ?: "",
+            onboardingCompleted = prefs.getBoolean(KEY_ONBOARDING_DONE, false),
+            updateCheckEnabled = prefs.getBoolean(KEY_UPDATE_CHECK_ENABLED, false),
+            lastUpdateCheckEpochMs = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L),
+            latestAvailableVersion = prefs.getString(KEY_LATEST_VERSION, "") ?: "",
+            latestReleaseNotes = prefs.getString(KEY_LATEST_NOTES, "") ?: "",
+            latestReleaseUrl = prefs.getString(KEY_LATEST_URL, "") ?: "",
+            latestApkUrl = prefs.getString(KEY_LATEST_APK_URL, "") ?: "",
+            dismissedUpdateVersion = prefs.getString(KEY_DISMISSED_VERSION, "") ?: ""
         )
     }
 
@@ -54,6 +65,33 @@ class PreferencesRepository(context: Context) {
             val next = transform(current)
             persist(next)
             next
+        }
+    }
+
+    fun applySnapshot(snapshot: PreferencesSnapshot) {
+        update { current ->
+            current.copy(
+                readingMode = enumOrDefault(snapshot.readingMode, current.readingMode),
+                surfaceLook = enumOrDefault(snapshot.surfaceLook, current.surfaceLook),
+                accentPreset = enumOrDefault(snapshot.accentPreset, current.accentPreset),
+                customHue = snapshot.customHue.coerceIn(0f, 360f),
+                noteFont = enumOrDefault(snapshot.noteFont, current.noteFont),
+                scriptureFont = enumOrDefault(snapshot.scriptureFont, current.scriptureFont),
+                gentleRevealEnabled = snapshot.gentleRevealEnabled,
+                revealSpeed = enumOrDefault(snapshot.revealSpeed, current.revealSpeed),
+                reduceMotionOverride = snapshot.reduceMotionOverride,
+                tidinessStyle = enumOrDefault(snapshot.tidinessStyle, current.tidinessStyle),
+                showMetadataByDefault = snapshot.showMetadataByDefault,
+                autoFormatLive = snapshot.autoFormatLive,
+                autoNormalizeRefs = snapshot.autoNormalizeRefs,
+                autoCallouts = snapshot.autoCallouts,
+                preferredBlbTranslation = enumOrDefault(snapshot.preferredBlbTranslation, current.preferredBlbTranslation),
+                devotionStreakCount = snapshot.devotionStreakCount.coerceAtLeast(0),
+                lastDevotionDateIso = snapshot.lastDevotionDateIso,
+                userName = snapshot.userName,
+                churchOrGroup = snapshot.churchOrGroup,
+                mentorName = snapshot.mentorName
+            )
         }
     }
 
@@ -101,7 +139,6 @@ class PreferencesRepository(context: Context) {
         }
     }
 
-    /** Returns effective streak (0 if user missed yesterday). */
     fun activeStreak(prefs: AppPreferences = _preferences.value, today: LocalDate = LocalDate.now()): Int {
         if (prefs.devotionStreakCount <= 0 || prefs.lastDevotionDateIso.isBlank()) return 0
         val todayIso = today.toString()
@@ -133,6 +170,17 @@ class PreferencesRepository(context: Context) {
             .putString(KEY_BLB_TRANSLATION, p.preferredBlbTranslation.name)
             .putInt(KEY_STREAK_COUNT, p.devotionStreakCount)
             .putString(KEY_LAST_DEVOTION_DATE, p.lastDevotionDateIso)
+            .putString(KEY_USER_NAME, p.userName)
+            .putString(KEY_CHURCH_GROUP, p.churchOrGroup)
+            .putString(KEY_MENTOR_NAME, p.mentorName)
+            .putBoolean(KEY_ONBOARDING_DONE, p.onboardingCompleted)
+            .putBoolean(KEY_UPDATE_CHECK_ENABLED, p.updateCheckEnabled)
+            .putLong(KEY_LAST_UPDATE_CHECK, p.lastUpdateCheckEpochMs)
+            .putString(KEY_LATEST_VERSION, p.latestAvailableVersion)
+            .putString(KEY_LATEST_NOTES, p.latestReleaseNotes)
+            .putString(KEY_LATEST_URL, p.latestReleaseUrl)
+            .putString(KEY_LATEST_APK_URL, p.latestApkUrl)
+            .putString(KEY_DISMISSED_VERSION, p.dismissedUpdateVersion)
             .apply()
     }
 
@@ -161,5 +209,16 @@ class PreferencesRepository(context: Context) {
         const val KEY_BLB_TRANSLATION = "blb_translation"
         const val KEY_STREAK_COUNT = "devotion_streak_count"
         const val KEY_LAST_DEVOTION_DATE = "last_devotion_date"
+        const val KEY_USER_NAME = "user_name"
+        const val KEY_CHURCH_GROUP = "church_group"
+        const val KEY_MENTOR_NAME = "mentor_name"
+        const val KEY_ONBOARDING_DONE = "onboarding_completed"
+        const val KEY_UPDATE_CHECK_ENABLED = "update_check_enabled"
+        const val KEY_LAST_UPDATE_CHECK = "last_update_check_epoch_ms"
+        const val KEY_LATEST_VERSION = "latest_available_version"
+        const val KEY_LATEST_NOTES = "latest_release_notes"
+        const val KEY_LATEST_URL = "latest_release_url"
+        const val KEY_LATEST_APK_URL = "latest_apk_url"
+        const val KEY_DISMISSED_VERSION = "dismissed_update_version"
     }
 }

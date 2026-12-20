@@ -4,7 +4,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,11 +33,14 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -67,6 +74,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -80,14 +88,18 @@ import com.trcalled.linknotes.core.data.NoteMode
 import com.trcalled.linknotes.core.data.PrayerEntity
 import com.trcalled.linknotes.core.formatter.FormatOptions
 import com.trcalled.linknotes.core.formatter.LocalAutoFormatter
+import com.trcalled.linknotes.core.media.LocalImageStorage
+import com.trcalled.linknotes.core.mentor.MentorCheckInPolicy
 import com.trcalled.linknotes.core.theme.LocalLinkColors
 import com.trcalled.linknotes.core.theme.LocalLinkTextStyles
 import com.trcalled.linknotes.core.ui.AmbientSanctuaryBackdrop
 import com.trcalled.linknotes.core.ui.CalmVerseBottomSheet
+import com.trcalled.linknotes.core.ui.FriendlyDateFormatter
 import com.trcalled.linknotes.core.ui.icon
 import com.trcalled.linknotes.feature.prayers.PrayerEditorBottomSheet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -125,8 +137,11 @@ fun NoteEditorScreen(
     var passage by remember(initialNoteId) { mutableStateOf("") }
     var keyVerse by remember(initialNoteId) { mutableStateOf("") }
     var tags by remember(initialNoteId) { mutableStateOf(emptyList<String>()) }
+    var imagePaths by remember(initialNoteId) { mutableStateOf(emptyList<String>()) }
     var sections by remember(initialNoteId) { mutableStateOf(emptyMap<String, String>()) }
     var isPinnedToReflect by remember(initialNoteId) { mutableStateOf(false) }
+    var sentToPartnerAt by remember(initialNoteId) { mutableStateOf<Long?>(null) }
+    var sentPartnerName by remember(initialNoteId) { mutableStateOf("") }
 
     var headerExpanded by remember(initialNoteId) {
         mutableStateOf(preferences.showMetadataByDefault || initialMode == NoteMode.DEVOTION)
@@ -136,6 +151,9 @@ fun NoteEditorScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showVerseInsertDialog by remember { mutableStateOf(false) }
     var showShareSheet by remember { mutableStateOf(false) }
+    var showPhotoSourceSheet by remember { mutableStateOf(false) }
+    var viewingImageName by remember { mutableStateOf<String?>(null) }
+    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     var selectedVerse by remember { mutableStateOf<DetectedVerse?>(null) }
     var pendingPrayerDraft by remember { mutableStateOf<Pair<String, String>?>(null) }
     var dirty by remember(initialNoteId) { mutableStateOf(false) }
@@ -157,8 +175,11 @@ fun NoteEditorScreen(
                 passage = existing.passage
                 keyVerse = existing.keyVerse
                 tags = existing.tagList()
+                imagePaths = existing.imagePathList()
                 sections = onDecodeSections(existing.structuredSectionsJson)
                 isPinnedToReflect = existing.isPinnedToReflect
+                sentToPartnerAt = existing.sentToPartnerAt
+                sentPartnerName = existing.sentPartnerName
             }
             loaded = true
         }
@@ -173,6 +194,7 @@ fun NoteEditorScreen(
             passage.isNotBlank() ||
             keyVerse.isNotBlank() ||
             tags.isNotEmpty() ||
+            imagePaths.isNotEmpty() ||
             sections.values.any { it.isNotBlank() }
 
         if (!hasContent && noteId == 0L) {
@@ -191,8 +213,11 @@ fun NoteEditorScreen(
             passage = passage.trim(),
             keyVerse = keyVerse.trim(),
             tags = tags.joinToString(", "),
+            imagePaths = imagePaths.joinToString(", "),
             structuredSectionsJson = onEncodeSections(sections),
             isPinnedToReflect = isPinnedToReflect,
+            sentToPartnerAt = sentToPartnerAt,
+            sentPartnerName = sentPartnerName,
             createdAtEpochMs = createdAt,
             updatedAtEpochMs = System.currentTimeMillis()
         )
@@ -205,10 +230,84 @@ fun NoteEditorScreen(
         return savedId
     }
 
+    fun markDirty() {
+        dirty = true
+    }
+
+    fun attachCompressedFromUri(uri: Uri, deleteSourceFile: File? = null) {
+        scope.launch {
+            val savedName = LocalImageStorage.importAndCompressUri(context, uri)
+            deleteSourceFile?.let { runCatching { it.delete() } }
+            if (savedName != null) {
+                imagePaths = imagePaths + savedName
+                markDirty()
+                persistNow()
+                snackbarHostState.showSnackbar("Photo attached")
+            } else {
+                snackbarHostState.showSnackbar("Could not attach that image.")
+            }
+        }
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            attachCompressedFromUri(uri)
+        }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val file = pendingCameraFile
+        pendingCameraFile = null
+        if (success && file != null && file.exists()) {
+            val uri = LocalImageStorage.fileProviderUri(context, file)
+            attachCompressedFromUri(uri, deleteSourceFile = file)
+        } else {
+            file?.let { runCatching { it.delete() } }
+        }
+    }
+
+    fun removeAttachedImage(fileName: String) {
+        imagePaths = imagePaths.filterNot { it == fileName }
+        LocalImageStorage.deleteImage(context, fileName)
+        markDirty()
+        scope.launch { persistNow() }
+    }
+
+    fun launchCameraSnap() {
+        runCatching {
+            val tempFile = LocalImageStorage.createCameraCaptureFile(context)
+            val uri = LocalImageStorage.fileProviderUri(context, tempFile)
+            pendingCameraFile = tempFile
+            cameraLauncher.launch(uri)
+        }.onFailure {
+            pendingCameraFile = null
+            Toast.makeText(context, "Could not open camera on this device.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun pasteClipboardImage() {
+        scope.launch {
+            val saved = LocalImageStorage.pasteImageFromClipboard(context)
+            if (saved != null) {
+                imagePaths = imagePaths + saved
+                markDirty()
+                persistNow()
+                snackbarHostState.showSnackbar("Pasted image from clipboard")
+            } else {
+                snackbarHostState.showSnackbar("No image found in clipboard yet")
+            }
+        }
+    }
+
     // Gentle debounced auto-save
     LaunchedEffect(
         loaded, dirty, mode, title, bodyField.text, speaker, series,
-        churchOrEvent, passage, keyVerse, tags, sections, isPinnedToReflect
+        churchOrEvent, passage, keyVerse, tags, imagePaths, sections,
+        isPinnedToReflect, sentToPartnerAt, sentPartnerName
     ) {
         if (!loaded || !dirty) return@LaunchedEffect
         saveStatus = "Saving…"
@@ -221,6 +320,65 @@ fun NoteEditorScreen(
             if (dirty) {
                 scope.launch { persistNow() }
             }
+        }
+    }
+
+    val validImageFiles = remember(imagePaths) {
+        imagePaths.mapNotNull { name ->
+            LocalImageStorage.resolveImageFile(context, name)?.takeIf { it.exists() && it.length() > 0L }
+        }
+    }
+
+    val mentorGate = remember(mode, validImageFiles.size, preferences.mentorName) {
+        MentorCheckInPolicy.evaluate(
+            mode = mode,
+            validLocalImageCount = validImageFiles.size,
+            mentorName = preferences.mentorName
+        )
+    }
+
+    fun sendDevotionToMentor() {
+        val proofFile = validImageFiles.firstOrNull() ?: return
+        val formattedMessage = MentorCheckInPolicy.formatCheckInMessage(
+            userName = preferences.userName,
+            churchOrGroup = preferences.churchOrGroup,
+            mentorName = preferences.mentorName,
+            title = title,
+            passage = passage,
+            keyVerse = keyVerse,
+            sections = sections,
+            body = bodyField.text,
+            dateLabel = FriendlyDateFormatter.formatFullDate(System.currentTimeMillis())
+        )
+
+        // Copy message so Messenger/Viber users can paste cleanly if their app strips captions
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText("L∫NK Devotion", formattedMessage))
+        Toast.makeText(
+            context,
+            "Devotion copied! Paste it in Messenger/Viber if captions are removed.",
+            Toast.LENGTH_LONG
+        ).show()
+
+        val shareUri = LocalImageStorage.fileProviderUri(context, proofFile)
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/jpeg"
+            putExtra(Intent.EXTRA_STREAM, shareUri)
+            putExtra(Intent.EXTRA_TEXT, formattedMessage)
+            clipData = ClipData.newUri(context.contentResolver, "Devotion Proof", shareUri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        val partner = preferences.mentorName.trim().ifBlank { "Mentor / Partner" }
+        sentToPartnerAt = System.currentTimeMillis()
+        sentPartnerName = partner
+        markDirty()
+        scope.launch { persistNow() }
+
+        runCatching {
+            context.startActivity(Intent.createChooser(shareIntent, "Send devotion to $partner"))
+        }.onFailure {
+            Toast.makeText(context, "Could not open share sheet.", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -246,10 +404,6 @@ fun NoteEditorScreen(
                 items += SmartContextItem(SmartContextItem.Kind.OUTLINE_POINT, line)
             }
         items
-    }
-
-    fun markDirty() {
-        dirty = true
     }
 
     fun insertAtCursor(snippet: String) {
@@ -347,6 +501,7 @@ fun NoteEditorScreen(
                             pendingPrayerDraft = title.ifBlank { "" } to keyVerse.ifBlank { passage }
                         }
                     },
+                    onAttachImageClick = { showPhotoSourceSheet = true },
                     onTidyUpClick = { runTidyUp() },
                     modifier = Modifier
                         .navigationBarsPadding()
@@ -570,7 +725,28 @@ fun NoteEditorScreen(
                         onVerseClick = { selectedVerse = it }
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    // Attached Photo Thumbnails
+                    if (imagePaths.isNotEmpty()) {
+                        NoteImageStrip(
+                            imagePaths = imagePaths,
+                            onTapImage = { name -> viewingImageName = name },
+                            onDeleteImage = ::removeAttachedImage
+                        )
+                    }
+
+                    // Photo-Proof Mentor / Accountability Check-In (Personal Devotion mode)
+                    if (mode == NoteMode.DEVOTION) {
+                        MentorCheckInBar(
+                            gate = mentorGate,
+                            mentorName = preferences.mentorName,
+                            sentToPartnerAt = sentToPartnerAt,
+                            sentPartnerName = sentPartnerName,
+                            onAttachPhotoClick = { showPhotoSourceSheet = true },
+                            onSendClick = ::sendDevotionToMentor
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(2.dp))
 
                     // Distraction-free live writing area
                     Box(modifier = Modifier.fillMaxWidth()) {
@@ -602,13 +778,43 @@ fun NoteEditorScreen(
                             },
                             textStyle = styles.noteBody.copy(color = colors.inkPrimary),
                             cursorBrush = SolidColor(colors.accent),
-                            minLines = 14,
+                            minLines = 12,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             }
         }
+    }
+
+    // Photo Source Bottom Sheet
+    if (showPhotoSourceSheet) {
+        PhotoSourceBottomSheet(
+            onTakePhoto = {
+                showPhotoSourceSheet = false
+                launchCameraSnap()
+            },
+            onPickGallery = {
+                showPhotoSourceSheet = false
+                photoPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            },
+            onPasteClipboard = {
+                showPhotoSourceSheet = false
+                pasteClipboardImage()
+            },
+            onDismiss = { showPhotoSourceSheet = false }
+        )
+    }
+
+    // Full-screen zoomable viewer
+    viewingImageName?.let { name ->
+        FullScreenImageViewerDialog(
+            fileName = name,
+            onDelete = { removeAttachedImage(name) },
+            onDismiss = { viewingImageName = null }
+        )
     }
 
     // Calm Verse Bottom Sheet
@@ -635,7 +841,6 @@ fun NoteEditorScreen(
         )
     }
 
-    // Quick Insert Verse Dialog
     if (showVerseInsertDialog) {
         InsertVerseDialog(
             onInsertAndOpen = { rawRef ->
@@ -661,7 +866,6 @@ fun NoteEditorScreen(
         )
     }
 
-    // Quick Prayer Sheet linked to this note
     pendingPrayerDraft?.let { (initialTitle, initialVerse) ->
         PrayerEditorBottomSheet(
             initialNoteId = noteId.takeIf { it > 0L },
@@ -676,7 +880,6 @@ fun NoteEditorScreen(
         )
     }
 
-    // Share / Copy Clean Summary Sheet
     if (showShareSheet) {
         ShareSummaryBottomSheet(
             summaryText = cleanSummaryText,
@@ -704,12 +907,13 @@ fun NoteEditorScreen(
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = colors.surfaceElevated,
             title = { Text("Delete this note?", color = colors.inkPrimary) },
-            text = { Text("This note will be removed from your phone.", color = colors.inkSecondary) },
+            text = { Text("This note and its attached photos will be removed from your phone.", color = colors.inkSecondary) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showDeleteConfirm = false
                         scope.launch {
+                            imagePaths.forEach { LocalImageStorage.deleteImage(context, it) }
                             if (noteId > 0L) onDeleteNote(noteId)
                             dirty = false
                             onNavigateBack()
@@ -735,6 +939,107 @@ private fun countNextOutlineNumber(body: String): Int {
         }
         .lastOrNull()
     return (lastNum ?: 0) + 1
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PhotoSourceBottomSheet(
+    onTakePhoto: () -> Unit,
+    onPickGallery: () -> Unit,
+    onPasteClipboard: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalLinkColors.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surfaceElevated,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "Attach a photo",
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.inkPrimary
+            )
+            Text(
+                text = "Snap a Bible page, slide, or whiteboard — stored privately and compressed on your phone.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.inkMuted
+            )
+            PhotoOptionRow(
+                icon = Icons.Outlined.AddAPhoto,
+                title = "Take a photo",
+                subtitle = "Open your camera to snap a quick shot",
+                onClick = onTakePhoto
+            )
+            PhotoOptionRow(
+                icon = Icons.Outlined.PhotoLibrary,
+                title = "Choose from photos",
+                subtitle = "Pick a screenshot or saved picture",
+                onClick = onPickGallery
+            )
+            PhotoOptionRow(
+                icon = Icons.Outlined.ContentPaste,
+                title = "Paste copied image",
+                subtitle = "Use an image you just copied",
+                onClick = onPasteClipboard
+            )
+        }
+    }
+}
+
+@Composable
+private fun PhotoOptionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    val colors = LocalLinkColors.current
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineSoft),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.accentContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = colors.onAccentContainer,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = colors.inkPrimary)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.inkMuted)
+            }
+        }
+    }
 }
 
 @Composable

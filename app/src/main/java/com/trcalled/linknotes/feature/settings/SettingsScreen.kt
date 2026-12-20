@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.trcalled.linknotes.BuildConfig
 import com.trcalled.linknotes.R
 import com.trcalled.linknotes.core.data.AppPreferences
+import com.trcalled.linknotes.core.data.LinkNotesRepository
 import com.trcalled.linknotes.core.theme.AccentPreset
 import com.trcalled.linknotes.core.theme.AppFontChoice
 import com.trcalled.linknotes.core.theme.BlbTranslation
@@ -54,9 +55,11 @@ import kotlin.math.roundToInt
 fun SettingsScreen(
     contentPadding: PaddingValues,
     preferences: AppPreferences,
+    repository: LinkNotesRepository,
     onUpdatePreferences: ((AppPreferences) -> AppPreferences) -> Unit,
     onApplyTidinessStyle: (TidinessStyle) -> Unit,
     onReplayBootAnimation: () -> Unit,
+    onReplayWalkthrough: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalLinkColors.current
@@ -382,11 +385,32 @@ fun SettingsScreen(
             }
         }
 
+        // My Profile & Mentor / Accountability Partner
+        item(key = "profile", contentType = "card") {
+            SettingsProfileCard(
+                preferences = preferences,
+                onUpdatePreferences = onUpdatePreferences
+            )
+        }
+
+        // Dual SAF Backup & Restore
+        item(key = "backup", contentType = "card") {
+            SettingsBackupCard(repository = repository)
+        }
+
+        // GitHub Releases Update Checker
+        item(key = "updates", contentType = "card") {
+            SettingsUpdatesCard(
+                preferences = preferences,
+                onUpdatePreferences = onUpdatePreferences
+            )
+        }
+
         // About
         item(key = "about", contentType = "card") {
             SettingsCard(
                 title = "About L∫NK",
-                description = "100% offline-friendly notes built to keep you focused in church."
+                description = "100% offline-first notes built to keep you focused in church."
             ) {
                 Text(
                     text = "${stringResource(id = R.string.app_name)} — ${stringResource(id = R.string.app_tagline)}",
@@ -398,11 +422,13 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.inkMuted
                 )
-                Text(
-                    text = "Backup, walkthrough guide, and update checks are coming next.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.inkMuted
-                )
+                TextButton(onClick = onReplayWalkthrough) {
+                    Text(
+                        text = "Replay welcome walkthrough",
+                        color = colors.accentText,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
     }

@@ -25,7 +25,7 @@ class LinkTypeConverters {
 
 @Database(
     entities = [NoteEntity::class, PrayerEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 @TypeConverters(LinkTypeConverters::class)

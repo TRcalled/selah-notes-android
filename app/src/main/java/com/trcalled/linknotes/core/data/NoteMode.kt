@@ -1,5 +1,8 @@
 package com.trcalled.linknotes.core.data
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class NoteMode(
     val displayName: String,
     val shortLabel: String,

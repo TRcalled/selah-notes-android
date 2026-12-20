@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -59,6 +60,7 @@ fun EditorQuickToolbar(
     onInsertBulletClick: () -> Unit,
     onInsertNumberClick: () -> Unit,
     onAddPrayerClick: () -> Unit,
+    onAttachImageClick: () -> Unit,
     onTidyUpClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -159,6 +161,7 @@ fun EditorQuickToolbar(
                 ToolbarPill(Icons.Outlined.FormatListBulleted, "• Bullet", onInsertBulletClick)
                 ToolbarPill(Icons.Outlined.FormatListNumbered, "1. Point", onInsertNumberClick)
                 ToolbarPill(Icons.Outlined.FavoriteBorder, "+ Prayer", onAddPrayerClick)
+                ToolbarPill(Icons.Outlined.AddPhotoAlternate, "Photo", onAttachImageClick)
                 ToolbarPill(Icons.Outlined.AutoFixHigh, "Tidy Up", onTidyUpClick, highlight = true)
             }
         }
