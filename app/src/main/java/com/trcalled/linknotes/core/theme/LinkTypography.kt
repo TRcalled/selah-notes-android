@@ -75,13 +75,13 @@ fun buildLinkTypography(
     val scriptureFamily = scriptureFont.toComposeFontFamily()
     val isReadingSerif = noteFont == AppFontChoice.READING_SERIF
 
-    val darkLeadingBoost = if (isDark) 1.sp else 0.sp
-    val darkTrackingBoost = if (isDark) 0.08.sp else 0.sp
+    val darkLeadingBoost = if (isDark) 1f else 0f
+    val darkTrackingBoost = if (isDark) 0.08f else 0f
 
-    val baseBodyLineHeight = if (isReadingSerif) 26.sp else 24.sp
-    val bodyLineHeight = baseBodyLineHeight + darkLeadingBoost
-    val bodyLetterSpacing = (if (noteFont == AppFontChoice.CLEAN_MONO) 0.sp else 0.1.sp) + darkTrackingBoost
-    val secondaryLetterSpacing = (if (noteFont == AppFontChoice.CLEAN_MONO) 0.sp else 0.15.sp) + darkTrackingBoost
+    val baseBodyLineHeight = if (isReadingSerif) 26f else 24f
+    val bodyLineHeight = (baseBodyLineHeight + darkLeadingBoost).sp
+    val bodyLetterSpacing = ((if (noteFont == AppFontChoice.CLEAN_MONO) 0f else 0.1f) + darkTrackingBoost).sp
+    val secondaryLetterSpacing = ((if (noteFont == AppFontChoice.CLEAN_MONO) 0f else 0.15f) + darkTrackingBoost).sp
 
     val materialTypography = Typography(
         headlineLarge = TextStyle(
@@ -123,7 +123,7 @@ fun buildLinkTypography(
             fontFamily = bodyFamily,
             fontWeight = FontWeight.Normal,
             fontSize = 14.sp,
-            lineHeight = 21.sp + darkLeadingBoost,
+            lineHeight = (21f + darkLeadingBoost).sp,
             letterSpacing = secondaryLetterSpacing
         ),
         labelLarge = TextStyle(
@@ -164,8 +164,8 @@ fun buildLinkTypography(
             fontWeight = FontWeight.Normal,
             fontStyle = FontStyle.Italic,
             fontSize = 17.5.sp,
-            lineHeight = 28.sp + darkLeadingBoost,
-            letterSpacing = 0.1.sp + darkTrackingBoost
+            lineHeight = (28f + darkLeadingBoost).sp,
+            letterSpacing = (0.1f + darkTrackingBoost).sp
         ),
         scriptureReference = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
