@@ -154,7 +154,6 @@ fun NoteEditorScreen(
     }
     var showModeMenu by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
     var showVerseInsertDialog by remember { mutableStateOf(false) }
     var showShareSheet by remember { mutableStateOf(false) }
     var showPhotoSourceSheet by remember { mutableStateOf(false) }
@@ -653,7 +652,12 @@ fun NoteEditorScreen(
                                     },
                                     onClick = {
                                         showMoreMenu = false
-                                        showDeleteConfirm = true
+                                        // Optimistic delete with Undo snackbar in shell — never "Are you sure?" dialog
+                                        scope.launch {
+                                            if (noteId > 0L) onDeleteNote(noteId)
+                                            dirty = false
+                                            onNavigateBack()
+                                        }
                                     }
                                 )
                             }
@@ -925,34 +929,6 @@ fun NoteEditorScreen(
         )
     }
 
-    if (showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            containerColor = colors.surfaceElevated,
-            title = { Text("Delete this note?", color = colors.inkPrimary) },
-            text = { Text("This note and its attached photos will be removed from your phone.", color = colors.inkSecondary) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteConfirm = false
-                        scope.launch {
-                            imagePaths.forEach { LocalImageStorage.deleteImage(context, it) }
-                            if (noteId > 0L) onDeleteNote(noteId)
-                            dirty = false
-                            onNavigateBack()
-                        }
-                    }
-                ) {
-                    Text("Delete", color = colors.accentText, fontWeight = FontWeight.SemiBold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Keep note", color = colors.inkMuted)
-                }
-            }
-        )
-    }
 }
 
 private fun countNextOutlineNumber(body: String): Int {
@@ -979,7 +955,7 @@ private fun PhotoSourceBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = colors.surfaceElevated,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
             modifier = Modifier
@@ -1137,7 +1113,7 @@ private fun ShareSummaryBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = colors.surfaceElevated,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
             modifier = Modifier

@@ -84,7 +84,7 @@ fun PrayerEditorBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = colors.surfaceElevated,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
             modifier = Modifier
@@ -113,7 +113,7 @@ fun PrayerEditorBottomSheet(
                 label = { Text("What are you praying for?") },
                 placeholder = { Text("e.g., Wisdom for our family") },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -124,7 +124,7 @@ fun PrayerEditorBottomSheet(
                 label = { Text("Notes or heart thoughts (optional)") },
                 minLines = 2,
                 maxLines = 5,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -135,7 +135,7 @@ fun PrayerEditorBottomSheet(
                 label = { Text("Linked verse (optional)") },
                 placeholder = { Text("e.g., Philippians 4:6-7 or Awit 23:1") },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -191,7 +191,7 @@ fun PrayerEditorBottomSheet(
                     placeholder = { Text("How did God answer or give peace?") },
                     minLines = 2,
                     maxLines = 4,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -254,7 +254,7 @@ fun PrayerEditorBottomSheet(
                         onDismiss()
                     },
                     enabled = title.isNotBlank(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.accent,
                         contentColor = colors.onAccent

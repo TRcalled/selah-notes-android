@@ -10,7 +10,7 @@ meta:
   package: "com.trcalled.linknotes"
   platform: "android_jetpack_compose_m3"
   design_north_star: "Day One & Bear quiet literary sanctuary — 100% offline-first, zero app-switching"
-  spec_version: "2.0.0-unslop"
+  spec_version: "2.1.0-tactile-sanctuary"
 
 direction:
   product: "An offline-first minimalist Christian notebook for live sermons, daily devotions, Bible study, and prayer."
@@ -27,6 +27,11 @@ colors:
     max_highlights_per_screen: 1
     no_hue_gradients: true
     no_colored_glows_or_blobs: true
+    tactile_sanctuary_craft_authorized: true
+    twilight_ambient_depth: true
+    corner_line_art_watermarks: true
+    frosted_glass_nav_rim: true
+    living_icon_animations: true
     hairline_opacity: 0.08
     min_contrast_text: 4.5
     min_contrast_ui: 3.0
@@ -171,9 +176,9 @@ motion:
   springs_allowed: false          # Zero bouncy springs
   durations_ms:
     micro_feedback: 150           # Press scale 0.98f, haptics sync
-    tab_and_nav_shrink: 220       # Nav icon animation, pill label fade & shrink on scroll
+    tab_and_nav_shrink: 260       # Living nav icon animation (240-300ms), scroll-minimize morph to Anchor Pill
     screen_and_card_expand: 280   # Card-to-editor expand, sheet enter/exit, crossfades
-    boot_total: 1300              # Cold-launch calligraphic ∫ draw + JESUS CHRIST lockup
+    boot_total: 3050              # Intentional ~2.9-3.2s cold-launch sanctuary loading boot
   interruptible: true
   reduce_motion_respected: true
 ```
@@ -199,6 +204,7 @@ motion:
 
 ### Identity Guardrails
 - **Never SaaS, fintech, or glowing AI dashboard:** Zero neon gradients, zero radial color blobs, zero uppercase tracked kickers, zero sparkle/magic-wand AI icons, zero gamified fire streaks, and zero multi-level card nesting.
+- **Tactile Sanctuary Craft (v2.1 Authorized):** Whisper-soft top ambient twilight depth (`<= 12%` monochrome/accent warmth tinted from the active reading mode), sleek frosted glass rim on the floating navigation bar, custom living `1.5dp` nav icon animations, delicate low-opacity (`5–8%`) corner architectural line-art watermarks (`∫`, lectern, gathering sheets, ribboned Bible, outline rules), and an intentional `~3.0s` (`2.9–3.2s`) cold-launch sanctuary boot screen with hairline progress track and discreet tap-to-skip.
 - **100% Feature Preservation:** All existing features remain intact—5 Note Modes, offline auto-formatter & shorthand verse normalization (`jn 3 16` / `awit 23 1`), inline verse detection + Blue Letter Bible fallback, Milestone 2 inline verse insertion hook, Photo-proof Mentor Check-In, Prayer Tracker (Active vs. Answered testimonies + Sanctuary Celebration), SQLite FTS5 search, SAF `.zip`/`.md` backup, GitHub Releases update checker, Warm Paper / Night Vellum / AMOLED modes, custom accent hues, Gentle Reveal toggle, and Reduce Motion.
 
 ---
@@ -323,10 +329,10 @@ Ordered top-to-bottom on a clean `20.dp` horizontal margin and `4.dp`-grid rhyth
 3. **Tier 2 — Elevated Sheet / Modal (`surfaceElevated`):** `#1A2234`, `24dp` top radius, swipe-to-dismiss enabled.
 
 ### Frosted Floating Bottom Navigation Pill (Steps 2 & 7)
-- **Zero Bleed-Through:** Applies real Android frosted blur (`Modifier.blur` / `RenderEffect` on API 31+ with high-opacity fallback `#E6121724` on older APIs) **plus** a soft neutral elevation shadow (`12dp`) and `0.8dp` hairline rim so scrolling note text never bleeds transparently behind icons.
-- **Scroll-Aware Shrink:** While scrolling down, the floating pill smoothly compacts (`220ms` `LinkEaseOut`): tab labels fade out and pill height/width tighten; scrolling up or reaching top restores the full pill with labels.
-- **Slow Animated Nav Icons (`1.5dp` stroke):** Gentle stateful transitions on selection (e.g., Prayers heart fills softly, Library/Study book opens, Home arch settles, Settings cog rotates gently 30°)—zero bounce.
-- **Long-Press Home Tab Shortcut:** Long-pressing the `Home` tab in the floating bar opens a compact quick-action menu: **`New Devotion`** / **`New Sermon`** (plus subtle haptic tap).
+- **Zero Bleed-Through:** Applies sleek frosted Sanctuary Glass (real specular top rim + high-opacity backdrop `#E6121724` / `#EBFAF7F2` / `#EB0A0D14`) **plus** a soft neutral elevation shadow (`12dp`) and `0.8dp` hairline rim so scrolling note text never bleeds transparently behind icons.
+- **Scroll-Minimize Morph to Sanctuary Anchor Pill:** As the user scrolls down, non-active tabs condense and dissolve toward center while the floating bar morphs inward into a compact jewel-like **Sanctuary Anchor Pill** (active animated icon + subtle `∫` mark). Tapping that pill, scrolling up, or reaching the top blooms and unfolds the full 4-tab floating bar smoothly back open (`260ms` `LinkEaseOut`).
+- **Living Animated Nav Icons (`1.5dp` stroke, `240–300ms` `LinkEaseOut`):** Home `∫` mark gently strokes/pulses, Library book visibly opens, Prayers heart softly fills with a calm pulse, Settings dial turns smoothly—zero bounce.
+- **Long-Press Home Tab Shortcut:** Long-pressing the `Home` tab in the floating bar opens a compact quick-action popover: **`New devotion`** / **`New sermon`** (plus subtle haptic tap).
 
 ---
 
@@ -364,7 +370,7 @@ Use one consistent rounded-corner hierarchy everywhere (`RoundedCornerShape` / c
 - **Subtle Haptics:** `HapticFeedbackType.TextHandleMove` / `LongPress` on tab switch, explicit save/autosave confirm, long-press Home shortcuts, and marking a prayer answered.
 
 ### Boot Signature & Divider (Protected)
-- **Cold Launch Boot (`BootSplashOverlay.kt`, ~1.3s):** Calligraphic `∫` ink draw via `PathMeasure` -> `L∫NK` wordmark lockup -> *"Life Is Nothing without the King"* -> tapered ink rule unveiling **`J E S U S   C H R I S T`** + *Colossians 1:17* -> seamless morph into Home. Tap-to-skip and `ReduceMotion` bypass preserved.
+- **Cold Launch Sanctuary Boot (`BootSplashOverlay.kt`, ~2.9–3.2s):** Intentional unhurried calligraphic `∫` ink draw via `PathMeasure` -> `L∫NK` wordmark lockup -> *"Life Is Nothing without the King"* -> center-outward ink rule unveiling **`J E S U S   C H R I S T`** + *Colossians 1:17* -> slim hairline progress track & *"Preparing your sanctuary…"* whisper -> seamless morph into Home. Tap-to-skip and `ReduceMotion` bypass preserved.
 - **`IntegralChapterDivider`:** Centered `12dp` calligraphic `∫` flanked by fading `0.8dp` hairlines—maximum 1–2 per screen.
 
 ---

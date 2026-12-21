@@ -19,6 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -27,7 +29,8 @@ import androidx.compose.ui.unit.dp
 import com.trcalled.linknotes.core.theme.LocalLinkColors
 import com.trcalled.linknotes.core.theme.LocalReduceMotion
 
-val LinkEaseOutQuart = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+/** Primary calm exponential ease-out per DESIGN.md: CubicBezier(0.22, 1.0, 0.36, 1.0). */
+val LinkEaseOutQuart = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 /**
  * Calm, natural press feedback (zero rubbery rebound) evaluated in the graphicsLayer Draw phase.
@@ -83,14 +86,46 @@ fun HairlineDivider(
 }
 
 /**
- * Quiet canvas backdrop. Hue gradients and colored radial orbs are intentionally
- * omitted per Pass 02 Color policy so surfaces stay calm and sanctuary-like.
+ * Whisper-soft twilight ambient depth authorized under Tactile Sanctuary Craft (DESIGN.md v2.1).
+ * Renders a delicate top sanctuary warmth gradient strictly tinted from the active reading mode
+ * and muted accent — calm, literary, zero neon glow blobs.
  */
 @Composable
 fun AmbientSanctuaryBackdrop(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    warmthAlpha: Float = 1f
 ) {
-    // Intentionally empty: depth comes strictly from flat surface luminance steps and 8% hairlines.
+    val colors = LocalLinkColors.current
+    val topWashColor = when {
+        colors.resolvedMode == com.trcalled.linknotes.core.theme.ResolvedReadingMode.AMOLED ->
+            colors.accent.copy(alpha = 0.045f * warmthAlpha)
+        colors.isDark ->
+            colors.accent.copy(alpha = 0.095f * warmthAlpha)
+        else ->
+            Color(0xFFDCCCB2).copy(alpha = 0.22f * warmthAlpha)
+    }
+    val secondaryWash = when {
+        colors.resolvedMode == com.trcalled.linknotes.core.theme.ResolvedReadingMode.AMOLED ->
+            Color.Transparent
+        colors.isDark ->
+            Color(0xFFC9A87C).copy(alpha = 0.032f * warmthAlpha)
+        else ->
+            colors.accent.copy(alpha = 0.055f * warmthAlpha)
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to topWashColor,
+                        0.26f to secondaryWash,
+                        0.52f to Color.Transparent
+                    )
+                )
+            )
+    )
 }
 
 /**

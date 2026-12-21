@@ -88,7 +88,7 @@ fun SanctuaryCelebrationDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(24.dp),
             color = colors.surfaceElevated,
             shadowElevation = 0.dp
         ) {
@@ -164,7 +164,7 @@ fun SanctuaryCelebrationDialog(
                     placeholder = { Text("Write a few grateful words…") },
                     minLines = 2,
                     maxLines = 4,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = colors.accent,
                         unfocusedBorderColor = colors.outlineSoft,
@@ -196,7 +196,7 @@ fun SanctuaryCelebrationDialog(
                         onClick = {
                             onConfirmAnswered(testimonyText.trim(), testimonyText.isNotBlank())
                         },
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.accent,
                             contentColor = colors.onAccent

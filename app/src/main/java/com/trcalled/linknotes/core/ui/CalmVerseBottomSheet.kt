@@ -62,7 +62,7 @@ fun CalmVerseBottomSheet(
         sheetState = sheetState,
         containerColor = colors.surfaceElevated,
         contentColor = colors.inkPrimary,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
             modifier = Modifier

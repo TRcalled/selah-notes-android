@@ -1,10 +1,14 @@
 package com.trcalled.linknotes.feature.home
 
 import androidx.compose.runtime.Immutable
+import com.trcalled.linknotes.core.bible.BsbOfflineVerseBank
+import com.trcalled.linknotes.core.bible.RandomBibleVerse
+import com.trcalled.linknotes.core.bible.RandomBibleVerseEngine
 import com.trcalled.linknotes.core.bible.VerseDetector
 import com.trcalled.linknotes.core.data.NoteEntity
 import com.trcalled.linknotes.core.data.PrayerEntity
 import com.trcalled.linknotes.core.data.PrayerStatus
+import kotlin.random.Random
 
 @Immutable
 data class ReflectCardItem(
@@ -12,58 +16,30 @@ data class ReflectCardItem(
     val badge: String,
     val quote: String,
     val reference: String,
+    val sourceLabel: String = "BSB",
     val linkedNoteId: Long? = null,
     val openPrayersTab: Boolean = false
 )
 
 object ReflectDeckBuilder {
 
-    private val curatedFallbackDeck: List<ReflectCardItem> = listOf(
-        ReflectCardItem(
-            id = "fallback_1",
-            badge = "A quiet pause",
-            quote = "Be still, and know that I am God.",
-            reference = "Psalm 46:10"
-        ),
-        ReflectCardItem(
-            id = "fallback_2",
-            badge = "Morning mercy",
-            quote = "The steadfast love of the Lord never ceases; His mercies never come to an end.",
-            reference = "Lamentations 3:22–23"
-        ),
-        ReflectCardItem(
-            id = "fallback_3",
-            badge = "Tagalog reflection",
-            quote = "Ang Panginoon ang aking pastol; hindi ako magkukulang.",
-            reference = "Awit 23:1"
-        ),
-        ReflectCardItem(
-            id = "fallback_4",
-            badge = "Living peace",
-            quote = "Peace I leave with you; My peace I give to you.",
-            reference = "John 14:27"
-        ),
-        ReflectCardItem(
-            id = "fallback_5",
-            badge = "Gentle trust",
-            quote = "Come to Me, all who labor and are heavy laden, and I will give you rest.",
-            reference = "Matthew 11:28"
-        )
-    )
-
     fun buildDeck(
         notes: List<NoteEntity>,
-        prayers: List<PrayerEntity>
+        prayers: List<PrayerEntity>,
+        cachedLiveVerses: List<RandomBibleVerse> = emptyList(),
+        offlineVerses: List<RandomBibleVerse> = BsbOfflineVerseBank.verses,
+        lastShownId: String? = null,
+        random: Random = Random.Default
     ): List<ReflectCardItem> {
-        val items = mutableListOf<ReflectCardItem>()
+        val personalItems = mutableListOf<ReflectCardItem>()
 
-        // 1. Pinned notes / key verses
+        // 1. Pinned notes / saved reflections
         notes.filter { it.isPinnedToReflect }.forEach { note ->
             val takeaway = extractTakeaway(note.body)
             val displayQuote = when {
                 takeaway.isNotBlank() -> takeaway
                 note.title.isNotBlank() -> note.title
-                note.body.isNotBlank() -> note.body.lineSequence().firstOrNull { it.isNotBlank() }?.take(140).orEmpty()
+                note.body.isNotBlank() -> note.body.lineSequence().firstOrNull { it.isNotBlank() }?.take(160).orEmpty()
                 else -> "Saved moment from your ${note.mode.shortLabel.lowercase()}."
             }
             val ref = note.keyVerse.ifBlank {
@@ -71,11 +47,12 @@ object ReflectDeckBuilder {
                     VerseDetector.detectFirst(note.body)?.normalizedText ?: note.mode.shortLabel
                 }
             }
-            items += ReflectCardItem(
+            personalItems += ReflectCardItem(
                 id = "note_${note.id}",
-                badge = "Pinned · ${note.mode.shortLabel}",
+                badge = "A quiet pause",
                 quote = displayQuote,
                 reference = ref,
+                sourceLabel = "Saved note",
                 linkedNoteId = note.id
             )
         }
@@ -84,33 +61,83 @@ object ReflectDeckBuilder {
         prayers.filter { it.status == PrayerStatus.ANSWERED && (it.isTestimony || it.testimonyNote.isNotBlank()) }
             .forEach { prayer ->
                 val text = prayer.testimonyNote.ifBlank { prayer.title }
-                items += ReflectCardItem(
+                personalItems += ReflectCardItem(
                     id = "prayer_${prayer.id}",
-                    badge = "Answered testimony",
+                    badge = "A quiet pause",
                     quote = text,
                     reference = prayer.linkedVerseRef.ifBlank { prayer.title },
+                    sourceLabel = "Testimony",
                     openPrayersTab = true
                 )
             }
 
         // 3. Past note takeaways (>>) even if not explicitly pinned
         notes.filterNot { it.isPinnedToReflect }
-            .take(8)
+            .take(10)
             .forEach { note ->
                 val takeaway = extractTakeaway(note.body)
                 if (takeaway.isNotBlank()) {
-                    items += ReflectCardItem(
+                    personalItems += ReflectCardItem(
                         id = "takeaway_${note.id}",
-                        badge = "Past takeaway",
+                        badge = "A quiet pause",
                         quote = takeaway,
                         reference = note.keyVerse.ifBlank { note.title.ifBlank { note.mode.shortLabel } },
+                        sourceLabel = "Saved note",
                         linkedNoteId = note.id
                     )
                 }
             }
 
-        return if (items.isNotEmpty()) items else curatedFallbackDeck
+        // 4. Genuine public-domain BSB Scripture pool (live cached + 100+ verified offline bank)
+        val scriptureItems = (cachedLiveVerses + offlineVerses)
+            .distinctBy { "${it.bookId}_${it.chapter}_${it.verse}" }
+            .map { verse -> verse.toReflectItem() }
+
+        val shuffledScripture = RandomBibleVerseEngine.shuffleAvoidingImmediateRepeat(
+            items = scriptureItems,
+            idSelector = { it.id },
+            lastId = lastShownId,
+            random = random
+        )
+        val shuffledPersonal = personalItems.shuffled(random)
+
+        if (shuffledPersonal.isEmpty()) return shuffledScripture
+        if (shuffledScripture.isEmpty()) return shuffledPersonal
+
+        // Cleanly interleave real Scripture with user's pinned notes & answered testimonies
+        // (~1 personal memory every 2–3 cards so every session discovers fresh Scripture too).
+        val mixed = mutableListOf<ReflectCardItem>()
+        var sIdx = 0
+        var pIdx = 0
+        while (sIdx < shuffledScripture.size || pIdx < shuffledPersonal.size) {
+            if (sIdx < shuffledScripture.size) {
+                mixed += shuffledScripture[sIdx++]
+            }
+            if (pIdx < shuffledPersonal.size && (mixed.size % 3 == 1 || sIdx >= shuffledScripture.size)) {
+                mixed += shuffledPersonal[pIdx++]
+            }
+        }
+
+        // Guarantee first item never repeats lastShownId when multiple cards exist
+        return if (lastShownId != null && mixed.size > 1 && mixed.first().id == lastShownId) {
+            RandomBibleVerseEngine.shuffleAvoidingImmediateRepeat(
+                items = mixed,
+                idSelector = { it.id },
+                lastId = lastShownId,
+                random = random
+            )
+        } else {
+            mixed
+        }
     }
+
+    fun RandomBibleVerse.toReflectItem(): ReflectCardItem = ReflectCardItem(
+        id = "bsb_${bookId}_${chapter}_$verse",
+        badge = "A quiet pause",
+        quote = text,
+        reference = reference,
+        sourceLabel = translation.ifBlank { "BSB" }
+    )
 
     private fun extractTakeaway(body: String): String {
         return body.lineSequence()

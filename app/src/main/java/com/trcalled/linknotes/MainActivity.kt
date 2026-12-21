@@ -43,6 +43,7 @@ private fun LinkNotesRoot() {
     val app = remember(context) { context.applicationContext as LinkNotesApp }
     val repository = app.repository
     val prefsRepo = app.preferencesRepository
+    val randomVerseRepo = app.randomVerseRepository
 
     val systemReduceMotion = remember(context) {
         val scale = runCatching {
@@ -56,10 +57,13 @@ private fun LinkNotesRoot() {
     }
 
     val preferences by prefsRepo.preferences.collectAsStateWithLifecycle()
-    val notes by remember(repository) { repository.observeAllNotes() }
-        .collectAsStateWithLifecycle(initialValue = emptyList())
-    val prayers by remember(repository) { repository.observeAllPrayers() }
-        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val notesState by remember(repository) { repository.observeAllNotes() }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val prayersState by remember(repository) { repository.observeAllPrayers() }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val isInitialLoading = notesState == null || prayersState == null
+    val notes = notesState.orEmpty()
+    val prayers = prayersState.orEmpty()
 
     val activeStreak = remember(preferences.devotionStreakCount, preferences.lastDevotionDateIso) {
         prefsRepo.activeStreak(preferences)
@@ -106,8 +110,9 @@ private fun LinkNotesRoot() {
                 activeStreakDays = activeStreak,
                 notes = notes,
                 prayers = prayers,
+                isInitialLoading = isInitialLoading,
                 repository = repository,
-                onToggleDimSanctuary = { prefsRepo.toggleDimSanctuary() },
+                randomVerseRepository = randomVerseRepo,
                 onUpdatePreferences = { transform -> prefsRepo.update(transform) },
                 onApplyTidinessStyle = { style -> prefsRepo.applyTidinessPreset(style) },
                 onReplayBootAnimation = { showBootSplash = true },

@@ -26,7 +26,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.LineBreak
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Edit
@@ -82,11 +89,28 @@ fun PrayersScreen(
     onDeletePrayer: (Long) -> Unit,
     onOpenNote: (Long) -> Unit,
     onVerseClick: (DetectedVerse) -> Unit,
+    onAtTopChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = LocalLinkColors.current
     val styles = LocalLinkTextStyles.current
     val reduceMotion = LocalReduceMotion.current
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 36
+        }
+            .distinctUntilChanged()
+            .collect { onAtTopChange(it) }
+    }
+
+    val collapseProgress by remember {
+        derivedStateOf {
+            if (listState.firstVisibleItemIndex > 0) 1f
+            else (listState.firstVisibleItemScrollOffset / 120f).coerceIn(0f, 1f)
+        }
+    }
 
     var selectedTab by rememberSaveable { mutableStateOf(PrayerTab.PRAYING) }
     var testimoniesOnly by rememberSaveable { mutableStateOf(false) }
@@ -113,6 +137,7 @@ fun PrayersScreen(
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .widthIn(max = READING_MEASURE_MAX_WIDTH)
                 .fillMaxSize()
@@ -120,15 +145,20 @@ fun PrayersScreen(
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
-                top = contentPadding.calculateTopPadding() + 12.dp,
-                bottom = contentPadding.calculateBottomPadding() + 96.dp
+                top = contentPadding.calculateTopPadding() + 16.dp,
+                bottom = contentPadding.calculateBottomPadding() + 104.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Editorial Newsreader masthead + 48dp Add tonal button
+            // Collapsing Editorial Newsreader masthead + 48dp Add tonal button
             item(key = "header", contentType = "header") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            alpha = (1f - collapseProgress * 0.9f).coerceIn(0f, 1f)
+                            translationY = -collapseProgress * 12.dp.toPx()
+                        },
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -138,7 +168,7 @@ fun PrayersScreen(
                     ) {
                         Text(
                             text = "Prayers",
-                            style = MaterialTheme.typography.headlineLarge,
+                            style = MaterialTheme.typography.headlineLarge.copy(lineBreak = LineBreak.Heading),
                             color = colors.inkPrimary
                         )
                         Text(
@@ -151,7 +181,7 @@ fun PrayersScreen(
                     Spacer(modifier = Modifier.width(10.dp))
 
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = colors.accentContainer,
                         border = BorderStroke(0.8.dp, colors.accent.copy(alpha = 0.28f)),
                         modifier = Modifier
@@ -289,6 +319,44 @@ fun PrayersScreen(
                         onOpenNote = { prayer.noteId?.let(onOpenNote) },
                         onVerseClick = onVerseClick
                     )
+                }
+            }
+        }
+
+        // Collapsing compact top bar shown on scroll
+        if (collapseProgress > 0.08f) {
+            Surface(
+                color = colors.background.copy(alpha = (collapseProgress * 0.96f).coerceIn(0f, 0.96f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .graphicsLayer { alpha = collapseProgress }
+            ) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .padding(top = contentPadding.calculateTopPadding() + 8.dp, bottom = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Prayers",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = colors.inkPrimary
+                        )
+                        Text(
+                            text = "+ Add",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.accentText,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { showAddSheet = true }
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                        )
+                    }
+                    HairlineDivider(alpha = collapseProgress)
                 }
             }
         }
