@@ -408,8 +408,8 @@ private fun RememberAndReflectHeroCard(
                 ) {
                     Text(
                         text = when {
-                            currentReflect.linkedNoteId != null -> "Open note"
-                            currentReflect.openPrayersTab -> "View prayer"
+                            item.linkedNoteId != null -> "Open note"
+                            item.openPrayersTab -> "View prayer"
                             else -> "Reflect"
                         },
                         style = MaterialTheme.typography.labelLarge,
