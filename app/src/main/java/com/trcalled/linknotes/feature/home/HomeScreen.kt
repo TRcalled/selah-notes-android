@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +30,6 @@ import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,9 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -112,9 +107,9 @@ fun HomeScreen(
                 start = 20.dp,
                 end = 20.dp,
                 top = contentPadding.calculateTopPadding() + 12.dp,
-                bottom = contentPadding.calculateBottomPadding() + 28.dp
+                bottom = contentPadding.calculateBottomPadding() + 96.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             // 1. Editorial Masthead: custom LinkWordmark + quiet day-streak pill (48dp) + bare 48dp Dim Sanctuary toggle
             item(key = "header", contentType = "header") {
@@ -136,36 +131,21 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        // Quiet day-streak pill (no fire icon, 48dp hit zone)
-                        Box(
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 48.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .tactileScaleClick { onCreateNoteInMode(NoteMode.DEVOTION) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = if (activeStreakDays > 0) colors.accentContainer.copy(alpha = 0.72f) else colors.surface,
-                                border = BorderStroke(0.8.dp, if (activeStreakDays > 0) colors.accent.copy(alpha = 0.25f) else colors.outlineSoft.copy(alpha = 0.7f))
+                        // Quiet day-streak text link (only shown when active streak > 0; no noisy "0d" badge)
+                        if (activeStreakDays > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .tactileScaleClick { onCreateNoteInMode(NoteMode.DEVOTION) }
+                                    .padding(horizontal = 8.dp),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = LinkIcons.StreakArc,
-                                        contentDescription = "Devotion streak",
-                                        tint = if (activeStreakDays > 0) colors.onAccentContainer else colors.inkMuted,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Text(
-                                        text = if (activeStreakDays == 1) "1d" else "${activeStreakDays}d",
-                                        style = styles.monoMeta.copy(fontWeight = FontWeight.Medium),
-                                        color = if (activeStreakDays > 0) colors.onAccentContainer else colors.inkSecondary
-                                    )
-                                }
+                                Text(
+                                    text = if (activeStreakDays == 1) "1 day" else "$activeStreakDays days",
+                                    style = styles.monoMeta,
+                                    color = colors.inkMuted
+                                )
                             }
                         }
 
@@ -221,10 +201,10 @@ fun HomeScreen(
             }
 
             item(key = "bento_grid", contentType = "bento_grid") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         DevotionHeroTile(
                             streakDays = activeStreakDays,
@@ -245,7 +225,7 @@ fun HomeScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         CompactModeTile(
                             mode = NoteMode.CONFERENCE,
@@ -273,24 +253,11 @@ fun HomeScreen(
 
             // 5. Recent Notes Index (borderless hairline-ruled rows directly on canvas)
             item(key = "recent_header", contentType = "section_header") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Text(
-                        text = "Recent notes",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colors.inkPrimary
-                    )
-                    if (notes.isNotEmpty()) {
-                        Text(
-                            text = "${notes.size} saved",
-                            style = styles.monoMeta,
-                            color = colors.inkMuted
-                        )
-                    }
-                }
+                Text(
+                    text = "Recent notes",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.inkPrimary
+                )
             }
 
             if (recentNotes.isEmpty()) {
@@ -353,7 +320,7 @@ private fun RememberAndReflectHeroCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -362,9 +329,9 @@ private fun RememberAndReflectHeroCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "REMEMBER & REFLECT  ·  ${item.badge.uppercase()}",
+                    text = item.badge,
                     style = styles.editorialKicker,
-                    color = colors.accentText,
+                    color = colors.inkMuted,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -440,9 +407,13 @@ private fun RememberAndReflectHeroCard(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text(
-                        text = if (item.linkedNoteId != null) "Open" else if (item.openPrayersTab) "View" else "Reflect",
+                        text = when {
+                            currentReflect.linkedNoteId != null -> "Open note"
+                            currentReflect.openPrayersTab -> "View prayer"
+                            else -> "Reflect"
+                        },
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         color = colors.accentText
                     )
                     Icon(
@@ -465,8 +436,6 @@ private fun DevotionHeroTile(
 ) {
     val colors = LocalLinkColors.current
     val styles = LocalLinkTextStyles.current
-    val ringProgress = (streakDays % 7).let { if (streakDays > 0 && it == 0) 1f else it / 7f }
-        .coerceIn(0f, 1f)
 
     LinkSurfaceCard(
         modifier = modifier.tactileScaleClick(onClick = onClick),
@@ -484,7 +453,7 @@ private fun DevotionHeroTile(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = NoteMode.DEVOTION.icon(),
@@ -493,39 +462,15 @@ private fun DevotionHeroTile(
                     modifier = Modifier.size(22.dp)
                 )
 
-                // Quiet weekly streak ring
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .drawWithCache {
-                            val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                            onDrawBehind {
-                                drawArc(
-                                    color = colors.onAccentContainer.copy(alpha = 0.16f),
-                                    startAngle = -90f,
-                                    sweepAngle = 360f,
-                                    useCenter = false,
-                                    style = stroke
-                                )
-                                if (ringProgress > 0f) {
-                                    drawArc(
-                                        color = colors.accent,
-                                        startAngle = -90f,
-                                        sweepAngle = 360f * ringProgress,
-                                        useCenter = false,
-                                        style = stroke
-                                    )
-                                }
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = streakDays.toString(),
-                        style = styles.monoMeta.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium),
-                        color = colors.onAccentContainer
-                    )
-                }
+                Text(
+                    text = when {
+                        streakDays <= 0 -> "Begin today"
+                        streakDays == 1 -> "1 day"
+                        else -> "$streakDays days"
+                    },
+                    style = styles.monoMeta,
+                    color = colors.onAccentContainer.copy(alpha = 0.80f)
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -607,15 +552,15 @@ private fun CompactModeTile(
 
     LinkSurfaceCard(
         modifier = modifier
-            .height(86.dp)
+            .height(88.dp)
             .tactileScaleClick(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         strong = false
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(13.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Icon(

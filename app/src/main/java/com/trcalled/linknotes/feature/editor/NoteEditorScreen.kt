@@ -94,6 +94,7 @@ import com.trcalled.linknotes.core.formatter.FormatOptions
 import com.trcalled.linknotes.core.formatter.LocalAutoFormatter
 import com.trcalled.linknotes.core.media.LocalImageStorage
 import com.trcalled.linknotes.core.mentor.MentorCheckInPolicy
+import com.trcalled.linknotes.core.theme.JetBrainsMonoFontFamily
 import com.trcalled.linknotes.core.theme.LocalLinkColors
 import com.trcalled.linknotes.core.theme.LocalLinkTextStyles
 import com.trcalled.linknotes.core.ui.AmbientSanctuaryBackdrop
@@ -361,7 +362,7 @@ fun NoteEditorScreen(
         clipboard?.setPrimaryClip(ClipData.newPlainText("L∫NK Devotion", formattedMessage))
         Toast.makeText(
             context,
-            "Devotion copied! Paste it in Messenger/Viber if captions are removed.",
+            "Devotion copied. Paste it in Messenger or Viber if captions are removed",
             Toast.LENGTH_LONG
         ).show()
 
@@ -481,7 +482,7 @@ fun NoteEditorScreen(
                             markDirty()
                             persistNow()
                             val res = snackbarHostState.showSnackbar(
-                                message = "Saved to Remember & Reflect",
+                                message = "Saved to A quiet pause",
                                 actionLabel = "Pray this",
                                 duration = SnackbarDuration.Short
                             )
@@ -523,7 +524,7 @@ fun NoteEditorScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -609,15 +610,15 @@ fun NoteEditorScreen(
                                 markDirty()
                                 scope.launch {
                                     snackbarHostState.showSnackbar(
-                                        if (isPinnedToReflect) "Pinned to Remember & Reflect"
-                                        else "Removed from Remember & Reflect"
+                                        if (isPinnedToReflect) "Pinned to A quiet pause"
+                                        else "Removed from A quiet pause"
                                     )
                                 }
                             }
                         ) {
                             Icon(
                                 imageVector = if (isPinnedToReflect) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
-                                contentDescription = "Save to Remember & Reflect",
+                                contentDescription = "Save to A quiet pause",
                                 tint = if (isPinnedToReflect) colors.accent else colors.inkSecondary
                             )
                         }
@@ -672,7 +673,7 @@ fun NoteEditorScreen(
                         .widthIn(max = READING_MEASURE_MAX_WIDTH)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 22.dp)
+                        .padding(horizontal = 20.dp)
                         .padding(top = 8.dp, bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -746,14 +747,22 @@ fun NoteEditorScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
-                    // Distraction-free live writing area
+                    // Distraction-free live writing area (JetBrains Mono tnum strictly for Bible school outlines)
+                    val editorBodyStyle = if (mode == NoteMode.OUTLINE) {
+                        styles.noteBody.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontFeatureSettings = "tnum"
+                        )
+                    } else {
+                        styles.noteBody
+                    }
                     Box(modifier = Modifier.fillMaxWidth()) {
                         if (bodyField.text.isEmpty()) {
                             Text(
                                 text = "Write freely… Try \"jn 3 16\", \"awit 23 1\", or start a line with \">> \" for a takeaway.",
-                                style = styles.noteBody,
+                                style = editorBodyStyle,
                                 color = colors.inkMuted.copy(alpha = 0.7f)
                             )
                         }
@@ -776,7 +785,7 @@ fun NoteEditorScreen(
                                 }
                                 markDirty()
                             },
-                            textStyle = styles.noteBody.copy(color = colors.inkPrimary),
+                            textStyle = editorBodyStyle.copy(color = colors.inkPrimary),
                             cursorBrush = SolidColor(colors.accent),
                             minLines = 12,
                             modifier = Modifier.fillMaxWidth()
@@ -785,7 +794,7 @@ fun NoteEditorScreen(
 
                     // Quiet photo-proof mentor check-in tucked cleanly below the canvas body
                     if (mode == NoteMode.DEVOTION) {
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         MentorCheckInBar(
                             gate = mentorGate,
                             mentorName = preferences.mentorName,
@@ -847,7 +856,7 @@ fun NoteEditorScreen(
                 if (keyVerse.isBlank()) keyVerse = ref
                 isPinnedToReflect = true
                 markDirty()
-                scope.launch { snackbarHostState.showSnackbar("Saved $ref to Remember & Reflect") }
+                scope.launch { snackbarHostState.showSnackbar("Saved $ref to A quiet pause") }
             },
             onAddToPrayers = { ref ->
                 pendingPrayerDraft = "Praying over $ref" to ref
@@ -1102,7 +1111,7 @@ private fun InsertVerseDialog(
             Row {
                 if (preview != null) {
                     TextButton(onClick = { onInsertAndOpen(text) }) {
-                        Text("Insert & Look Up", color = colors.inkPrimary)
+                        Text("Insert & look up", color = colors.inkPrimary)
                     }
                 }
                 TextButton(onClick = onDismiss) {
@@ -1146,30 +1155,31 @@ private fun ShareSummaryBottomSheet(
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = colors.surface,
-                border = BorderStroke(1.dp, colors.outlineSoft),
+                border = BorderStroke(0.8.dp, colors.outlineSoft),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = summaryText.take(600) + if (summaryText.length > 600) "…" else "",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.inkSecondary,
-                    modifier = Modifier.padding(14.dp)
+                    modifier = Modifier.padding(16.dp)
                 )
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = colors.surfaceSubtle,
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .clickable(onClick = onCopy)
                 ) {
                     Row(
-                        modifier = Modifier.padding(vertical = 13.dp),
+                        modifier = Modifier.padding(vertical = 12.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1179,20 +1189,21 @@ private fun ShareSummaryBottomSheet(
                             tint = colors.inkPrimary,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Copy Summary", fontWeight = FontWeight.SemiBold, color = colors.inkPrimary)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Copy summary", fontWeight = FontWeight.Medium, color = colors.inkPrimary)
                     }
                 }
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = colors.accent,
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .clickable(onClick = onShare)
                 ) {
                     Row(
-                        modifier = Modifier.padding(vertical = 13.dp),
+                        modifier = Modifier.padding(vertical = 12.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1202,8 +1213,8 @@ private fun ShareSummaryBottomSheet(
                             tint = colors.onAccent,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Share", fontWeight = FontWeight.SemiBold, color = colors.onAccent)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Share", fontWeight = FontWeight.Medium, color = colors.onAccent)
                     }
                 }
             }

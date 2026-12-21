@@ -81,55 +81,55 @@ fun buildLinkColors(
         ResolvedReadingMode.WARM_PAPER -> {
             isDark = false
             background = Color(0xFFFAF7F2)
-            surface = Color(0xFFF3EEE5)
+            surface = Color(0xFFF2EDE4)
             surfaceElevated = Color(0xFFFFFFFF)
-            surfaceSubtle = Color(0xFFEBE4D8)
-            glassSurface = Color(0xCCFFFDF9)
-            glassSurfaceStrong = Color(0xE0FFFFFF)
+            surfaceSubtle = Color(0xFFE8E1D5)
+            glassSurface = Color(0xEBF2EDE4)
+            glassSurfaceStrong = Color(0xF5FFFFFF)
             glassHighlight = Color(0x2EFFFFFF)
-            glassEdgeShadow = Color(0x185E5548)
+            glassEdgeShadow = Color(0x1A23201C)
             inkPrimary = Color(0xFF23201C)
-            inkSecondary = Color(0xFF4F4942)
-            inkMuted = Color(0xFF797167)
-            outlineSoft = Color(0xFFE2D9CA)
-            floatingBarBackground = if (isGlass) Color(0xDBFFFDF9) else Color(0xF5FFFFFF)
-            floatingBarBorder = if (isGlass) Color(0x8FFFFFFF) else Color(0xFFE3DACB)
+            inkSecondary = Color(0xFF524C44)
+            inkMuted = Color(0xFF7A7368)
+            outlineSoft = Color(0x1423201C)
+            floatingBarBackground = Color(0xEBFAF7F2)
+            floatingBarBorder = Color(0x1423201C)
         }
 
         ResolvedReadingMode.NIGHT_VELLUM -> {
             isDark = true
-            background = Color(0xFF17191E)
-            surface = Color(0xFF20232A)
-            surfaceElevated = Color(0xFF272B33)
-            surfaceSubtle = Color(0xFF2E333D)
-            glassSurface = Color(0xBA232730)
-            glassSurfaceStrong = Color(0xD42A2F3A)
-            glassHighlight = Color(0x1AFFFFFF)
-            glassEdgeShadow = Color(0x38000000)
-            inkPrimary = Color(0xFFEBE7DF)
-            inkSecondary = Color(0xFFC4BFB5)
-            inkMuted = Color(0xFF938F86)
-            outlineSoft = Color(0xFF343A45)
-            floatingBarBackground = if (isGlass) Color(0xCF22262F) else Color(0xF2242830)
-            floatingBarBorder = if (isGlass) Color(0x24FFFFFF) else Color(0xFF373D49)
+            background = Color(0xFF0C101B)
+            surface = Color(0xFF131927)
+            surfaceElevated = Color(0xFF1A2234)
+            surfaceSubtle = Color(0xFF222C42)
+            glassSurface = Color(0xE6131927)
+            glassSurfaceStrong = Color(0xF01A2234)
+            glassHighlight = Color(0x14EFEBE3)
+            glassEdgeShadow = Color(0x5504070E)
+            inkPrimary = Color(0xFFEFEBE3)
+            inkSecondary = Color(0xFFB8B3A8)
+            inkMuted = Color(0xFF7F8699)
+            outlineSoft = Color(0x14EFEBE3)
+            floatingBarBackground = Color(0xE6121724)
+            floatingBarBorder = Color(0x14EFEBE3)
         }
 
         ResolvedReadingMode.AMOLED -> {
             isDark = true
             background = Color(0xFF000000)
-            surface = Color(0xFF0B0D12)
-            surfaceElevated = Color(0xFF12151C)
-            surfaceSubtle = Color(0xFF181C24)
-            glassSurface = Color(0xDB0B0D12)
-            glassSurfaceStrong = Color(0xEB0E1117)
-            glassHighlight = Color(0x0AFFFFFF)
-            glassEdgeShadow = Color(0x55000000)
+            surface = Color(0xFF0A0D14)
+            surfaceElevated = Color(0xFF111622)
+            surfaceSubtle = Color(0xFF171D2B)
+            glassSurface = Color(0xEB0A0D14)
+            glassSurfaceStrong = Color(0xF2111622)
+            glassHighlight = Color(0x0DE5E1D8)
+            glassEdgeShadow = Color(0x66000000)
             inkPrimary = Color(0xFFE5E1D8)
-            inkSecondary = Color(0xFFB5B1A8)
-            inkMuted = Color(0xFF7D7B74)
-            outlineSoft = Color(0xFF22252D)
-            floatingBarBackground = if (isGlass) Color(0xDB0B0D12) else Color(0xF50B0D12)
-            floatingBarBorder = if (isGlass) Color(0x17FFFFFF) else Color(0xFF22252D)
+            inkSecondary = Color(0xFFADA99F)
+            inkMuted = Color(0xFF767985)
+            outlineSoft = Color(0x14E5E1D8)
+            floatingBarBackground = Color(0xEB0A0D14)
+            floatingBarBorder = Color(0x14E5E1D8)
         }
     }
 
@@ -140,11 +140,8 @@ fun buildLinkColors(
         background = background
     )
 
-    val warmGlow = when (resolvedMode) {
-        ResolvedReadingMode.WARM_PAPER -> accentPalette.accent.copy(alpha = 0.22f)
-        ResolvedReadingMode.NIGHT_VELLUM -> accentPalette.accent.copy(alpha = 0.28f)
-        ResolvedReadingMode.AMOLED -> accentPalette.accent.copy(alpha = 0.20f)
-    }
+    // No colored glows per Unslop Pass 02 policy
+    val warmGlow = Color.Transparent
 
     return LinkColors(
         resolvedMode = resolvedMode,

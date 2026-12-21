@@ -28,13 +28,13 @@ class PreferencesRepository(context: Context) {
 
     private fun load(): AppPreferences {
         return AppPreferences(
-            readingMode = enumOrDefault(prefs.getString(KEY_READING_MODE, null), ReadingMode.FOLLOW_SYSTEM),
-            preDimMode = enumOrDefault(prefs.getString(KEY_PRE_DIM_MODE, null), ReadingMode.FOLLOW_SYSTEM),
-            surfaceLook = enumOrDefault(prefs.getString(KEY_SURFACE_LOOK, null), SurfaceLook.LIQUID_GLASS),
-            accentPreset = enumOrDefault(prefs.getString(KEY_ACCENT_PRESET, null), AccentPreset.WARM_SOFT_BLUE),
-            customHue = prefs.getFloat(KEY_CUSTOM_HUE, 211f),
+            readingMode = enumOrDefault(prefs.getString(KEY_READING_MODE, null), ReadingMode.NIGHT_VELLUM),
+            preDimMode = enumOrDefault(prefs.getString(KEY_PRE_DIM_MODE, null), ReadingMode.NIGHT_VELLUM),
+            surfaceLook = enumOrDefault(prefs.getString(KEY_SURFACE_LOOK, null), SurfaceLook.SOFT_PAPER),
+            accentPreset = enumOrDefault(prefs.getString(KEY_ACCENT_PRESET, null), AccentPreset.MUTED_PURPLE),
+            customHue = prefs.getFloat(KEY_CUSTOM_HUE, 256f),
             noteFont = enumOrDefault(prefs.getString(KEY_NOTE_FONT, null), AppFontChoice.SANS),
-            scriptureFont = enumOrDefault(prefs.getString(KEY_SCRIPTURE_FONT, null), AppFontChoice.EDITORIAL_SERIF),
+            scriptureFont = enumOrDefault(prefs.getString(KEY_SCRIPTURE_FONT, null), AppFontChoice.READING_SERIF),
             gentleRevealEnabled = prefs.getBoolean(KEY_GENTLE_REVEAL, true),
             revealSpeed = enumOrDefault(prefs.getString(KEY_REVEAL_SPEED, null), RevealSpeed.GENTLE),
             reduceMotionOverride = prefs.getBoolean(KEY_REDUCE_MOTION, false),
@@ -98,7 +98,7 @@ class PreferencesRepository(context: Context) {
     fun toggleDimSanctuary() {
         update { current ->
             if (current.readingMode == ReadingMode.AMOLED) {
-                current.copy(readingMode = current.preDimMode.takeIf { it != ReadingMode.AMOLED } ?: ReadingMode.FOLLOW_SYSTEM)
+                current.copy(readingMode = current.preDimMode.takeIf { it != ReadingMode.AMOLED } ?: ReadingMode.NIGHT_VELLUM)
             } else {
                 current.copy(
                     preDimMode = current.readingMode,

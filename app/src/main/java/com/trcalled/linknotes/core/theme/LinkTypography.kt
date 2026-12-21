@@ -101,13 +101,13 @@ fun buildLinkTypography(
         titleLarge = TextStyle(
             fontFamily = NewsreaderFontFamily,
             fontWeight = FontWeight.Medium,
-            fontSize = 19.sp,
-            lineHeight = 25.sp,
-            letterSpacing = (-0.1).sp
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            letterSpacing = (-0.15).sp
         ),
         titleMedium = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             fontSize = 15.5.sp,
             lineHeight = 22.sp,
             letterSpacing = 0.05.sp
@@ -131,22 +131,22 @@ fun buildLinkTypography(
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
             lineHeight = 18.sp,
-            letterSpacing = 0.2.sp
+            letterSpacing = 0.sp
         ),
         labelMedium = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 12.sp,
             lineHeight = 16.sp,
-            letterSpacing = 0.25.sp,
+            letterSpacing = 0.1.sp,
             fontFeatureSettings = "tnum"
         ),
         labelSmall = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
-            letterSpacing = 0.25.sp,
+            fontWeight = FontWeight.Normal,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            letterSpacing = 0.1.sp,
             fontFeatureSettings = "tnum"
         )
     )
@@ -162,33 +162,34 @@ fun buildLinkTypography(
         scriptureQuote = TextStyle(
             fontFamily = scriptureFamily,
             fontWeight = FontWeight.Normal,
-            fontStyle = FontStyle.Italic,
-            fontSize = 17.5.sp,
-            lineHeight = (28f + darkLeadingBoost).sp,
+            fontStyle = FontStyle.Normal,
+            fontSize = 17.sp,
+            lineHeight = (27f + darkLeadingBoost).sp,
             letterSpacing = (0.1f + darkTrackingBoost).sp
         ),
         scriptureReference = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             fontSize = 12.5.sp,
             lineHeight = 17.sp,
-            letterSpacing = 0.25.sp
+            letterSpacing = 0.1.sp,
+            fontFeatureSettings = "tnum"
         ),
         noteBody = materialTypography.bodyLarge,
         cardTitle = materialTypography.titleMedium,
         subtleLabel = materialTypography.labelMedium,
         editorialKicker = TextStyle(
             fontFamily = PlusJakartaSansFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 10.5.sp,
-            lineHeight = 14.sp,
-            letterSpacing = 1.6.sp
+            fontWeight = FontWeight.Medium,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            letterSpacing = 0.1.sp
         ),
         monoMeta = TextStyle(
             fontFamily = JetBrainsMonoFontFamily,
             fontWeight = FontWeight.Normal,
-            fontSize = 11.sp,
-            lineHeight = 15.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             letterSpacing = 0.sp,
             fontFeatureSettings = "tnum"
         )

@@ -19,9 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -29,7 +26,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.trcalled.linknotes.core.theme.LocalLinkColors
 import com.trcalled.linknotes.core.theme.LocalReduceMotion
-import com.trcalled.linknotes.core.theme.ResolvedReadingMode
 
 val LinkEaseOutQuart = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
@@ -72,79 +68,39 @@ fun Modifier.tactileScaleClick(
 @Composable
 fun HairlineDivider(
     modifier: Modifier = Modifier,
-    alpha: Float = 0.55f
+    alpha: Float = 1f
 ) {
     val colors = LocalLinkColors.current
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(0.8.dp)
-            .background(colors.outlineSoft.copy(alpha = alpha))
+            .background(
+                if (alpha >= 0.99f) colors.outlineSoft
+                else colors.outlineSoft.copy(alpha = colors.outlineSoft.alpha * alpha)
+            )
     )
 }
 
 /**
- * Restrained ambient sanctuary gradient backdrop behind Liquid Glass screens.
- * Uses pure radial/linear gradients (no RenderEffect blur) tuned for calm legibility.
+ * Quiet canvas backdrop. Hue gradients and colored radial orbs are intentionally
+ * omitted per Pass 02 Color policy so surfaces stay calm and sanctuary-like.
  */
 @Composable
 fun AmbientSanctuaryBackdrop(
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalLinkColors.current
-    if (!colors.isGlass || colors.resolvedMode == ResolvedReadingMode.AMOLED) {
-        return
-    }
-    val topAccentAlpha = if (colors.isDark) 0.12f else 0.10f
-    val warmOrbAlpha = if (colors.isDark) 0.10f else 0.13f
-    val warmTint = if (colors.isDark) Color(0xFFD6B586) else Color(0xFFEBD6B2)
-    val coolTint = colors.accent
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .drawWithCache {
-                val baseWash = Brush.verticalGradient(
-                    colors = listOf(
-                        coolTint.copy(alpha = topAccentAlpha * 0.45f),
-                        Color.Transparent,
-                        warmTint.copy(alpha = warmOrbAlpha * 0.30f)
-                    )
-                )
-                val topLeftOrb = Brush.radialGradient(
-                    colors = listOf(coolTint.copy(alpha = topAccentAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.12f, size.height * 0.08f),
-                    radius = size.width * 0.85f
-                )
-                val rightMidOrb = Brush.radialGradient(
-                    colors = listOf(warmTint.copy(alpha = warmOrbAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.92f, size.height * 0.34f),
-                    radius = size.width * 0.78f
-                )
-                val bottomLeftOrb = Brush.radialGradient(
-                    colors = listOf(coolTint.copy(alpha = topAccentAlpha * 0.55f), Color.Transparent),
-                    center = Offset(size.width * 0.22f, size.height * 0.88f),
-                    radius = size.width * 0.80f
-                )
-                onDrawBehind {
-                    drawRect(brush = baseWash)
-                    drawRect(brush = topLeftOrb)
-                    drawRect(brush = rightMidOrb)
-                    drawRect(brush = bottomLeftOrb)
-                }
-            }
-    )
+    // Intentionally empty: depth comes strictly from flat surface luminance steps and 8% hairlines.
 }
 
 /**
- * Tier 1 tonal sheet supporting calm Soft Paper and restrained Liquid Glass.
- * Liquid Glass uses 0.5–0.6dp hair-fine specular rims and soft sheen (zero harsh plastic glare).
- * Soft Paper always uses shadowElevation = 0.dp and a crisp 0.8dp hairline.
+ * Tier 1 tonal card supporting calm flat surfaces and optional translucent glass fill.
+ * Zero hue gradients, zero colored glows, crisp 0.8dp 8% hairline border.
  */
 @Composable
 fun LinkSurfaceCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(20.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     strong: Boolean = true,
     tintOverride: Color? = null,
     borderColorOverride: Color? = null,
@@ -153,7 +109,6 @@ fun LinkSurfaceCard(
 ) {
     val colors = LocalLinkColors.current
     val isGlass = colors.isGlass
-    val isAmoled = colors.resolvedMode == ResolvedReadingMode.AMOLED
 
     val fillColor = when {
         tintOverride != null -> tintOverride
@@ -163,74 +118,20 @@ fun LinkSurfaceCard(
         else -> colors.surface
     }
 
-    val borderStroke = when {
-        borderColorOverride != null -> BorderStroke(if (isGlass) 0.6.dp else 0.8.dp, borderColorOverride)
-        isGlass && isAmoled -> BorderStroke(
-            width = 0.5.dp,
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.09f),
-                    Color.White.copy(alpha = 0.045f),
-                    Color.White.copy(alpha = 0.025f)
-                )
-            )
-        )
-        isGlass && colors.isDark -> BorderStroke(
-            width = 0.6.dp,
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.16f),
-                    Color.White.copy(alpha = 0.07f),
-                    Color.White.copy(alpha = 0.03f)
-                )
-            )
-        )
-        isGlass -> BorderStroke(
-            width = 0.6.dp,
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.56f),
-                    colors.outlineSoft.copy(alpha = 0.35f),
-                    colors.outlineSoft.copy(alpha = 0.25f)
-                )
-            )
-        )
-        else -> BorderStroke(0.8.dp, colors.outlineSoft.copy(alpha = 0.82f))
-    }
-
-    val sheenModifier = if (isGlass) {
-        val topAlpha = when {
-            isAmoled -> 0.04f
-            colors.isDark -> 0.07f
-            else -> 0.18f
-        }
-        Modifier.drawWithCache {
-            val topSheen = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = topAlpha),
-                    Color.White.copy(alpha = topAlpha * 0.18f),
-                    Color.Transparent
-                ),
-                startY = 0f,
-                endY = (size.height * 0.40f).coerceAtLeast(1f)
-            )
-            onDrawBehind {
-                drawRect(brush = topSheen)
-            }
-        }
-    } else {
-        Modifier
-    }
+    val borderStroke = BorderStroke(
+        width = 0.8.dp,
+        color = borderColorOverride ?: colors.outlineSoft
+    )
 
     Surface(
         modifier = modifier.clip(shape),
         shape = shape,
         color = fillColor,
         border = borderStroke,
-        shadowElevation = 0.dp,
+        shadowElevation = shadowElevation,
         tonalElevation = 0.dp
     ) {
-        Box(modifier = sheenModifier) {
+        Box {
             content()
         }
     }

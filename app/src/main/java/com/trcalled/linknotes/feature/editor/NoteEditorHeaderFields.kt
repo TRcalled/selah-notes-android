@@ -99,7 +99,7 @@ fun NoteEditorHeaderFields(
         unfocusedContainerColor = Color.Transparent,
         disabledContainerColor = Color.Transparent,
         focusedIndicatorColor = colors.accent,
-        unfocusedIndicatorColor = colors.outlineSoft.copy(alpha = 0.72f),
+        unfocusedIndicatorColor = colors.outlineSoft,
         focusedTextColor = colors.inkPrimary,
         unfocusedTextColor = colors.inkPrimary,
         focusedLabelColor = colors.accentText,
@@ -111,13 +111,13 @@ fun NoteEditorHeaderFields(
 
     Column(modifier = modifier.fillMaxWidth()) {
         // Sleek 1-line hairline-bordered summary strip (48dp touch height)
-        HairlineDivider(alpha = 0.45f)
+        HairlineDivider()
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 48.dp)
                 .clickable(onClick = onToggleExpanded)
-                .padding(vertical = 10.dp),
+                .padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -136,7 +136,7 @@ fun NoteEditorHeaderFields(
                 modifier = Modifier.size(19.dp)
             )
         }
-        HairlineDivider(alpha = 0.45f)
+        HairlineDivider()
 
         AnimatedVisibility(
             visible = expanded,
@@ -152,7 +152,7 @@ fun NoteEditorHeaderFields(
                 TextField(
                     value = passage,
                     onValueChange = onPassageChange,
-                    label = { Text("Main Passage") },
+                    label = { Text("Main passage") },
                     placeholder = { Text(mode.defaultPassageHint) },
                     singleLine = true,
                     colors = underlineFieldColors,
@@ -205,10 +205,10 @@ fun NoteEditorHeaderFields(
                     label = {
                         Text(
                             when (mode) {
-                                NoteMode.CONFERENCE -> "Event / Conference"
-                                NoteMode.BIBLE_STUDY -> "Small Group / Location"
+                                NoteMode.CONFERENCE -> "Event or conference"
+                                NoteMode.BIBLE_STUDY -> "Small group or location"
                                 NoteMode.DEVOTION -> "Where I spent time (optional)"
-                                else -> "Church / Event"
+                                else -> "Church or event"
                             }
                         )
                     },
@@ -220,7 +220,7 @@ fun NoteEditorHeaderFields(
                 TextField(
                     value = keyVerse,
                     onValueChange = onKeyVerseChange,
-                    label = { Text("Key Verse") },
+                    label = { Text("Key verse") },
                     placeholder = { Text("Tap any detected verse below to pin it here") },
                     singleLine = true,
                     colors = underlineFieldColors,
@@ -296,11 +296,11 @@ fun NoteEditorHeaderFields(
                             modifier = Modifier.weight(1f)
                         )
                         Surface(
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = colors.accentContainer,
                             modifier = Modifier
-                                .defaultMinSize(minWidth = 56.dp, minHeight = 44.dp)
-                                .clip(RoundedCornerShape(999.dp))
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable {
                                     val cleaned = tagInput.trim().removePrefix("#")
                                     if (cleaned.isNotEmpty()) {
@@ -312,7 +312,7 @@ fun NoteEditorHeaderFields(
                             Text(
                                 text = "Add",
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Medium,
                                 color = colors.onAccentContainer,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                             )
@@ -361,7 +361,7 @@ fun NoteEditorHeaderFields(
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
-                HairlineDivider(alpha = 0.45f)
+                HairlineDivider()
             }
         }
     }

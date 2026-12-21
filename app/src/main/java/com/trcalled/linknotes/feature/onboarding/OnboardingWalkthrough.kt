@@ -77,32 +77,32 @@ private data class OnboardingPage(
 private val onboardingPages = listOf(
     OnboardingPage(
         icon = LinkIcons.DevotionDawn,
-        kicker = "SANCTUARY NOTEBOOK",
+        kicker = "Sanctuary notebook",
         title = "Life Is Nothing without the King",
         body = "A calm, offline-first notebook built so you can listen deeply in church, reflect peacefully, and stay focused on Christ — with no ads or accounts.",
-        footnote = "Warm Paper  ·  Night Vellum  ·  Dim Sanctuary",
+        footnote = "Warm Paper · Night Vellum · Dim Sanctuary",
         showDimPreview = true
     ),
     OnboardingPage(
         icon = LinkIcons.BibleStudy,
-        kicker = "FIVE NOTE STYLES",
+        kicker = "Five note styles",
         title = "A quiet home for every gathering",
         body = "Start a Personal Devotion with a photo-proof mentor check-in, take live Church Sermon notes, or structure Bible Study and teaching outlines in one tap.",
-        footnote = "Devotion  ·  Sermon  ·  Conference  ·  Study  ·  Outline"
+        footnote = "Devotion · Sermon · Conference · Study · Outline"
     ),
     OnboardingPage(
         icon = LinkIcons.TidyFormat,
-        kicker = "ZERO-FRICTION EDITOR",
-        title = "Write fast. Stay in the moment.",
-        body = "Type \"jn 3 16\" or \"awit 23 1\" and tap Tidy Up to format everything cleanly offline. Tap any English or Tagalog verse to open it right in Blue Letter Bible.",
-        footnote = "English & Tagalog  ·  Takeaways  ·  Offline Photos"
+        kicker = "Zero-friction editor",
+        title = "Write fast, stay in the moment",
+        body = "Type \"jn 3 16\" or \"awit 23 1\" and tap Tidy to format everything cleanly offline. Tap any English or Tagalog verse to open it right in Blue Letter Bible.",
+        footnote = "English & Tagalog · Takeaways · Offline photos"
     ),
     OnboardingPage(
         icon = LinkIcons.TestimonyLamp,
-        kicker = "ALWAYS YOURS",
-        title = "Private & Open Source",
+        kicker = "Always yours",
+        title = "Private and open source",
         body = "Back up everything to a portable .zip archive or readable Markdown notes using your phone storage or Google Drive — and follow releases transparently on GitHub.",
-        footnote = "100% Offline  ·  .zip Backup  ·  Markdown Export",
+        footnote = "100% offline · .zip backup · Markdown export",
         showGitHubLink = true
     )
 )
@@ -133,7 +133,7 @@ fun OnboardingWalkthroughOverlay(
                 .widthIn(max = READING_MEASURE_MAX_WIDTH)
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
@@ -178,7 +178,7 @@ fun OnboardingWalkthroughOverlay(
                         modifier = Modifier.size(30.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(22.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
 
                     Text(
                         text = page.kicker,
@@ -186,7 +186,7 @@ fun OnboardingWalkthroughOverlay(
                         color = colors.accentText
                     )
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
                         text = page.title,
@@ -199,7 +199,7 @@ fun OnboardingWalkthroughOverlay(
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
                         text = page.body,
@@ -208,13 +208,13 @@ fun OnboardingWalkthroughOverlay(
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(modifier = Modifier.height(22.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
 
                     IntegralChapterDivider(
                         modifier = Modifier.width(148.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
                         text = page.footnote,
@@ -246,7 +246,7 @@ fun OnboardingWalkthroughOverlay(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "Try Dim Sanctuary Mode",
+                                    text = "Try Dim Sanctuary",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.onAccentContainer

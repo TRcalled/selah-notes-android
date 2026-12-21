@@ -119,12 +119,12 @@ fun SettingsBackupCard(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                text = "Backup & Export",
+                text = "Backup & export",
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.inkPrimary
             )
             Text(
-                text = "Works with Phone Storage or Google Drive — your files stay completely under your control.",
+                text = "Works with Phone Storage or Google Drive — your files stay completely under your control",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.inkMuted
             )
@@ -133,7 +133,7 @@ fun SettingsBackupCard(
         Column(modifier = Modifier.fillMaxWidth()) {
             BackupActionRow(
                 icon = Icons.Outlined.FolderZip,
-                title = "Back Up Everything (.zip)",
+                title = "Back up everything (.zip)",
                 subtitle = "Saves all notes, prayers, testimonies, settings, and photos",
                 enabled = !working,
                 onClick = { exportZipLauncher.launch("LINK-Backup-${LocalDate.now()}.zip") }
@@ -141,7 +141,7 @@ fun SettingsBackupCard(
             HairlineDivider()
             BackupActionRow(
                 icon = Icons.Outlined.Restore,
-                title = "Restore Backup (.zip)",
+                title = "Restore backup (.zip)",
                 subtitle = "Merge with current notes or replace everything cleanly",
                 enabled = !working,
                 onClick = { importZipLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }
@@ -149,7 +149,7 @@ fun SettingsBackupCard(
             HairlineDivider()
             BackupActionRow(
                 icon = Icons.Outlined.Description,
-                title = "Export Readable Notes (.md)",
+                title = "Export readable notes (.md)",
                 subtitle = "Plain Markdown file you can open anywhere or print",
                 enabled = !working,
                 onClick = { exportMarkdownLauncher.launch("LINK-Notes-${LocalDate.now()}.md") }
@@ -215,7 +215,7 @@ fun SettingsBackupCard(
                             }
                         }
                     ) {
-                        Text("Replace All", color = colors.inkPrimary)
+                        Text("Replace all", color = colors.inkPrimary)
                     }
                     TextButton(onClick = { pendingRestoreUri = null }) {
                         Text("Cancel", color = colors.inkMuted)
@@ -249,12 +249,12 @@ fun SettingsUpdatesCard(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                text = "App Updates",
+                text = "App updates",
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.inkPrimary
             )
             Text(
-                text = "Optional Wi-Fi check against GitHub Releases — never interrupts offline writing.",
+                text = "Optional Wi-Fi check against GitHub Releases — never interrupts offline writing",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.inkMuted
             )
@@ -294,7 +294,7 @@ fun SettingsUpdatesCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
@@ -387,7 +387,7 @@ fun SettingsUpdatesCard(
                                         dismissedUpdateVersion = ""
                                     )
                                 }
-                                checkMessage = "New version ${result.version} is available!"
+                                checkMessage = "New version ${result.version} is available"
                             }
                             UpdateCheckResult.UpToDate -> {
                                 onUpdatePreferences { it.copy(lastUpdateCheckEpochMs = now) }
@@ -453,7 +453,7 @@ private fun BackupActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 60.dp)
+            .defaultMinSize(minHeight = 64.dp)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -464,7 +464,7 @@ private fun BackupActionRow(
             tint = colors.accentText,
             modifier = Modifier.size(20.dp)
         )
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,

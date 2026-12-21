@@ -8,7 +8,7 @@ class AccentColorResolverTest {
 
     private val backgrounds = mapOf(
         ResolvedReadingMode.WARM_PAPER to Color(0xFFFAF7F2),
-        ResolvedReadingMode.NIGHT_VELLUM to Color(0xFF17191E),
+        ResolvedReadingMode.NIGHT_VELLUM to Color(0xFF0C101B),
         ResolvedReadingMode.AMOLED to Color(0xFF000000)
     )
 

@@ -34,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -90,9 +89,9 @@ fun SettingsScreen(
                 start = 20.dp,
                 end = 20.dp,
                 top = contentPadding.calculateTopPadding() + 12.dp,
-                bottom = contentPadding.calculateBottomPadding() + 32.dp
+                bottom = contentPadding.calculateBottomPadding() + 96.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             item(key = "header", contentType = "header") {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -109,10 +108,10 @@ fun SettingsScreen(
                 }
             }
 
-            // Chapter I: Appearance (Reading Look, Surface Look, Accent Color, Typography)
+            // Chapter I: Appearance (Reading mode, Surface style, Accent color, Typography)
             item(key = "chapter_appearance", contentType = "chapter_kicker") {
                 Text(
-                    text = "APPEARANCE",
+                    text = "Appearance",
                     style = styles.editorialKicker,
                     color = colors.accentText
                 )
@@ -120,8 +119,8 @@ fun SettingsScreen(
 
             item(key = "reading_look", contentType = "section") {
                 SettingsSection(
-                    title = "Reading Look",
-                    description = "Choose how bright the page feels and how surfaces rest on canvas."
+                    title = "Reading mode",
+                    description = "Choose how bright the page feels and how surfaces rest on canvas"
                 ) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -150,9 +149,9 @@ fun SettingsScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Surface Look",
+                        text = "Surface style",
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         color = colors.inkPrimary
                     )
                     FlowRow(
@@ -181,8 +180,8 @@ fun SettingsScreen(
                 HairlineDivider()
                 Spacer(modifier = Modifier.height(16.dp))
                 SettingsSection(
-                    title = "Accent Color",
-                    description = "Soft, calm tones tuned to stay gentle and easy to read."
+                    title = "Accent color",
+                    description = "Soft, calm tones tuned to stay gentle and easy to read"
                 ) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -249,8 +248,8 @@ fun SettingsScreen(
                 HairlineDivider()
                 Spacer(modifier = Modifier.height(16.dp))
                 SettingsSection(
-                    title = "Writing & Scripture Fonts",
-                    description = "All four open-source typefaces are bundled offline inside the app."
+                    title = "Writing & Scripture fonts",
+                    description = "All four open-source typefaces are bundled offline inside the app"
                 ) {
                     Text(
                         text = "Notes",
@@ -279,9 +278,9 @@ fun SettingsScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Scripture Quotes",
+                        text = "Scripture quotes",
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         color = colors.inkPrimary
                     )
                     FlowRow(
@@ -304,10 +303,10 @@ fun SettingsScreen(
                 IntegralChapterDivider(modifier = Modifier.padding(vertical = 4.dp))
             }
 
-            // Chapter II: Writing & Motion
+            // Chapter II: Writing & motion
             item(key = "chapter_writing", contentType = "chapter_kicker") {
                 Text(
-                    text = "WRITING & MOTION",
+                    text = "Writing & motion",
                     style = styles.editorialKicker,
                     color = colors.accentText
                 )
@@ -315,12 +314,12 @@ fun SettingsScreen(
 
             item(key = "motion", contentType = "section") {
                 SettingsSection(
-                    title = "Gentle Reading Reveal & Motion",
-                    description = "Soft word-by-word fade for Remember & Reflect cards."
+                    title = "Gentle reveal & motion",
+                    description = "Soft word-by-word fade for reflection cards"
                 ) {
                     SettingsToggleRow(
-                        title = "Gentle Reading Reveal",
-                        subtitle = "Tap any reflection card anytime to show the whole line at once.",
+                        title = "Gentle reading reveal",
+                        subtitle = "Tap any reflection card anytime to show the whole line at once",
                         checked = preferences.gentleRevealEnabled,
                         onCheckedChange = { enabled ->
                             onUpdatePreferences { it.copy(gentleRevealEnabled = enabled) }
@@ -341,8 +340,8 @@ fun SettingsScreen(
                         }
                     }
                     SettingsToggleRow(
-                        title = "Reduce Motion",
-                        subtitle = "Turns off the opening flourish and keeps transitions extra still.",
+                        title = "Reduce motion",
+                        subtitle = "Turns off the opening flourish and keeps transitions extra still",
                         checked = preferences.reduceMotionOverride,
                         onCheckedChange = { enabled ->
                             onUpdatePreferences { it.copy(reduceMotionOverride = enabled) }
@@ -365,8 +364,8 @@ fun SettingsScreen(
                 HairlineDivider()
                 Spacer(modifier = Modifier.height(16.dp))
                 SettingsSection(
-                    title = "Note Tidiness Style",
-                    description = "Choose how structured your notes feel while you write live."
+                    title = "Note tidiness style",
+                    description = "Choose how structured your notes feel while you write live"
                 ) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -417,8 +416,8 @@ fun SettingsScreen(
                 HairlineDivider()
                 Spacer(modifier = Modifier.height(16.dp))
                 SettingsSection(
-                    title = "Blue Letter Bible Translation",
-                    description = "Used whenever you tap Open in BLB on any English or Tagalog verse."
+                    title = "Bible translation",
+                    description = "Used whenever you tap Open in BLB on any English or Tagalog verse"
                 ) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -450,10 +449,10 @@ fun SettingsScreen(
                 IntegralChapterDivider(modifier = Modifier.padding(vertical = 4.dp))
             }
 
-            // Chapter III: Data & Updates
+            // Chapter III: Data & updates
             item(key = "chapter_data", contentType = "chapter_kicker") {
                 Text(
-                    text = "DATA & UPDATES",
+                    text = "Data & updates",
                     style = styles.editorialKicker,
                     color = colors.accentText
                 )
@@ -586,17 +585,17 @@ private fun PaperSwatchPill(
     Surface(
         shape = RoundedCornerShape(999.dp),
         color = if (selected) colors.accentContainer else colors.surface.copy(alpha = 0.55f),
-        border = BorderStroke(
-            width = 0.8.dp,
-            color = if (selected) colors.accent.copy(alpha = 0.55f) else colors.outlineSoft.copy(alpha = 0.8f)
-        ),
+            border = BorderStroke(
+                width = 0.8.dp,
+                color = if (selected) colors.accent.copy(alpha = 0.48f) else colors.outlineSoft
+            ),
         modifier = Modifier
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -605,13 +604,12 @@ private fun PaperSwatchPill(
                 .clip(CircleShape)
                 .border(0.8.dp, colors.outlineSoft, CircleShape)
             when (mode) {
-                ReadingMode.FOLLOW_SYSTEM -> Box(
-                    modifier = swatchModifier.background(
-                        Brush.horizontalGradient(listOf(Color(0xFFFAF7F2), Color(0xFF17191E)))
-                    )
-                )
+                ReadingMode.FOLLOW_SYSTEM -> Row(modifier = swatchModifier) {
+                    Box(modifier = Modifier.weight(1f).fillMaxSize().background(Color(0xFFFAF7F2)))
+                    Box(modifier = Modifier.weight(1f).fillMaxSize().background(Color(0xFF0C101B)))
+                }
                 ReadingMode.WARM_PAPER -> Box(modifier = swatchModifier.background(Color(0xFFFAF7F2)))
-                ReadingMode.NIGHT_VELLUM -> Box(modifier = swatchModifier.background(Color(0xFF17191E)))
+                ReadingMode.NIGHT_VELLUM -> Box(modifier = swatchModifier.background(Color(0xFF0C101B)))
                 ReadingMode.AMOLED -> Box(modifier = swatchModifier.background(Color(0xFF000000)))
             }
             Text(
@@ -636,17 +634,17 @@ private fun SelectablePill(
     Surface(
         shape = RoundedCornerShape(999.dp),
         color = if (selected) colors.accentContainer else colors.surface.copy(alpha = 0.55f),
-        border = BorderStroke(
-            width = 0.8.dp,
-            color = if (selected) colors.accent.copy(alpha = 0.55f) else colors.outlineSoft.copy(alpha = 0.8f)
-        ),
+            border = BorderStroke(
+                width = 0.8.dp,
+                color = if (selected) colors.accent.copy(alpha = 0.48f) else colors.outlineSoft
+            ),
         modifier = Modifier
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {

@@ -31,6 +31,58 @@ object AccentColorResolver {
         mode: ResolvedReadingMode,
         background: Color
     ): ResolvedAccentPalette {
+        // Exact tokens from DESIGN.md for default Muted Purple and Warm Soft Blue
+        if (preset == AccentPreset.MUTED_PURPLE) {
+            return when (mode) {
+                ResolvedReadingMode.WARM_PAPER -> ResolvedAccentPalette(
+                    accent = Color(0xFF695A99),
+                    onAccent = Color(0xFFFAF7F2),
+                    accentContainer = Color(0xFFECE9F6),
+                    onAccentContainer = Color(0xFF3E3461),
+                    accentText = Color(0xFF5A4C86)
+                )
+                ResolvedReadingMode.NIGHT_VELLUM -> ResolvedAccentPalette(
+                    accent = Color(0xFF988AC4),
+                    onAccent = Color(0xFF0C101B),
+                    accentContainer = Color(0xFF211E36),
+                    onAccentContainer = Color(0xFFD5CDF0),
+                    accentText = Color(0xFFB3A6DB)
+                )
+                ResolvedReadingMode.AMOLED -> ResolvedAccentPalette(
+                    accent = Color(0xFF988AC4),
+                    onAccent = Color(0xFF000000),
+                    accentContainer = Color(0xFF1A172B),
+                    onAccentContainer = Color(0xFFD5CDF0),
+                    accentText = Color(0xFFB3A6DB)
+                )
+            }
+        }
+        if (preset == AccentPreset.WARM_SOFT_BLUE) {
+            return when (mode) {
+                ResolvedReadingMode.WARM_PAPER -> ResolvedAccentPalette(
+                    accent = Color(0xFF4B6E99),
+                    onAccent = Color(0xFFFAF7F2),
+                    accentContainer = Color(0xFFE6EEF7),
+                    onAccentContainer = Color(0xFF29405E),
+                    accentText = Color(0xFF3F6088)
+                )
+                ResolvedReadingMode.NIGHT_VELLUM -> ResolvedAccentPalette(
+                    accent = Color(0xFF7597C2),
+                    onAccent = Color(0xFF0C101B),
+                    accentContainer = Color(0xFF1B263B),
+                    onAccentContainer = Color(0xFFC6D8EE),
+                    accentText = Color(0xFF94B2D8)
+                )
+                ResolvedReadingMode.AMOLED -> ResolvedAccentPalette(
+                    accent = Color(0xFF7597C2),
+                    onAccent = Color(0xFF000000),
+                    accentContainer = Color(0xFF131B2A),
+                    onAccentContainer = Color(0xFFC6D8EE),
+                    accentText = Color(0xFF94B2D8)
+                )
+            }
+        }
+
         val hue = if (preset == AccentPreset.CUSTOM) normalizeHue(customHue) else preset.hue
         val baseSat = if (preset == AccentPreset.CUSTOM) 0.36f else preset.saturation
         val isDark = mode != ResolvedReadingMode.WARM_PAPER
@@ -130,7 +182,7 @@ object AccentColorResolver {
 
     private fun pickBestOnColor(background: Color): Color {
         val lightInk = Color(0xFFFAF7F2)
-        val darkInk = Color(0xFF16181D)
+        val darkInk = Color(0xFF0C101B)
         return if (contrastRatio(background, lightInk) >= contrastRatio(background, darkInk)) {
             lightInk
         } else {

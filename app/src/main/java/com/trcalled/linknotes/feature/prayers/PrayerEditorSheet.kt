@@ -92,7 +92,7 @@ fun PrayerEditorBottomSheet(
                 .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp)
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -202,7 +202,7 @@ fun PrayerEditorBottomSheet(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Share on Remember & Reflect",
+                            text = "Share on A quiet pause",
                             style = MaterialTheme.typography.labelLarge,
                             color = colors.inkPrimary
                         )
@@ -282,7 +282,7 @@ private fun LinkNoteChip(
         color = if (selected) colors.accentContainer else colors.surface,
         border = BorderStroke(1.dp, if (selected) colors.accent else colors.outlineSoft),
         modifier = Modifier
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
     ) {
@@ -291,7 +291,7 @@ private fun LinkNoteChip(
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             color = if (selected) colors.onAccentContainer else colors.inkSecondary,
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             maxLines = 1
         )
     }

@@ -136,9 +136,9 @@ fun LibraryScreen(
                 start = 20.dp,
                 end = 20.dp,
                 top = contentPadding.calculateTopPadding() + 12.dp,
-                bottom = contentPadding.calculateBottomPadding() + 28.dp
+                bottom = contentPadding.calculateBottomPadding() + 96.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item(key = "header", contentType = "header") {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -158,16 +158,16 @@ fun LibraryScreen(
             // Quiet hairline-bordered search field directly on canvas with 48dp clear target
             item(key = "search_bar", contentType = "search") {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = colors.surface.copy(alpha = if (colors.isGlass) 0.65f else 0.75f),
-                    border = BorderStroke(0.8.dp, colors.outlineSoft.copy(alpha = 0.85f)),
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.surface.copy(alpha = if (colors.isGlass) 0.65f else 0.9f),
+                    border = BorderStroke(0.8.dp, colors.outlineSoft),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 50.dp)
-                            .padding(start = 14.dp, end = 4.dp),
+                            .defaultMinSize(minHeight = 52.dp)
+                            .padding(start = 16.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -180,7 +180,7 @@ fun LibraryScreen(
                         Box(modifier = Modifier.weight(1f)) {
                             if (query.isEmpty()) {
                                 Text(
-                                    text = "Search notes, verses, speakers, or tags…",
+                                    text = "Search notes, verses, or tags",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = colors.inkMuted
                                 )
@@ -226,7 +226,7 @@ fun LibraryScreen(
                         onClick = { activeSheet = LibraryFilterSheet.MODE }
                     )
                     FilterDropdownChip(
-                        label = selectedBook ?: "Bible Book",
+                        label = selectedBook ?: "Bible book",
                         active = selectedBook != null,
                         onClick = { activeSheet = LibraryFilterSheet.BOOK }
                     )
@@ -281,7 +281,7 @@ fun LibraryScreen(
                                 modifier = Modifier.size(28.dp)
                             )
                         },
-                        title = if (notes.isEmpty()) "Your Library is waiting" else "No matching notes",
+                        title = if (notes.isEmpty()) "Your library is waiting" else "No matching notes",
                         message = if (notes.isEmpty()) {
                             "Every sermon, devotion, study, and outline you write stays neatly organized here and searchable offline."
                         } else {
@@ -294,7 +294,7 @@ fun LibraryScreen(
             } else {
                 item(key = "count", contentType = "count") {
                     Text(
-                        text = if (filteredNotes.size == 1) "1 note found" else "${filteredNotes.size} notes found",
+                        text = if (filteredNotes.size == 1) "1 note" else "${filteredNotes.size} notes",
                         style = styles.monoMeta,
                         color = colors.inkMuted
                     )
@@ -371,9 +371,9 @@ private fun FilterDropdownChip(
     Surface(
         shape = RoundedCornerShape(999.dp),
         color = if (active) colors.accentContainer else colors.surface.copy(alpha = if (colors.isGlass) 0.55f else 0.7f),
-        border = BorderStroke(0.8.dp, if (active) colors.accent.copy(alpha = 0.55f) else colors.outlineSoft.copy(alpha = 0.8f)),
+        border = BorderStroke(0.8.dp, if (active) colors.accent.copy(alpha = 0.48f) else colors.outlineSoft),
         modifier = Modifier
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
     ) {
@@ -422,7 +422,7 @@ private fun FilterOptionBottomSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
         ) {
             Text(
@@ -469,7 +469,7 @@ private fun SheetChoiceRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 50.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

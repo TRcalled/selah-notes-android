@@ -121,7 +121,7 @@ fun PrayersScreen(
                 start = 20.dp,
                 end = 20.dp,
                 top = contentPadding.calculateTopPadding() + 12.dp,
-                bottom = contentPadding.calculateBottomPadding() + 28.dp
+                bottom = contentPadding.calculateBottomPadding() + 96.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -210,7 +210,7 @@ fun PrayersScreen(
                         color = if (testimoniesOnly) colors.accentContainer else colors.surface.copy(alpha = 0.65f),
                         border = BorderStroke(0.8.dp, if (testimoniesOnly) colors.accent.copy(alpha = 0.45f) else colors.outlineSoft),
                         modifier = Modifier
-                            .defaultMinSize(minHeight = 44.dp)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .clickable { testimoniesOnly = !testimoniesOnly }
                     ) {
@@ -226,7 +226,7 @@ fun PrayersScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Testimonies Only",
+                                text = "Testimonies only",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (testimoniesOnly) FontWeight.SemiBold else FontWeight.Medium,
                                 color = if (testimoniesOnly) colors.onAccentContainer else colors.inkSecondary
@@ -342,8 +342,8 @@ private fun PrayerUnderlineTab(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
             color = if (selected) colors.inkPrimary else colors.inkMuted,
             modifier = Modifier.padding(bottom = 10.dp)
         )
@@ -379,7 +379,7 @@ private fun PrayerRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .tactileScaleClick(pressedScale = 0.99f, onClick = onEdit)
-                .padding(vertical = 14.dp),
+                .padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -444,7 +444,7 @@ private fun PrayerRow(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "TESTIMONY",
+                            text = "Testimony",
                             style = styles.editorialKicker,
                             color = colors.accentText
                         )
@@ -505,9 +505,9 @@ private fun PrayerRow(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Mark Answered",
+                            text = "Mark answered",
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                             color = colors.accentText
                         )
                     }

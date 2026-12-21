@@ -75,13 +75,14 @@ enum class AccentPreset(
     val hue: Float,
     val saturation: Float
 ) {
+    MUTED_PURPLE("Muted Purple", hue = 256f, saturation = 0.28f),
     WARM_SOFT_BLUE("Warm Soft Blue", hue = 211f, saturation = 0.34f),
     SAGE_OLIVE("Sage Olive", hue = 118f, saturation = 0.24f),
     SOFT_TERRACOTTA("Soft Terracotta", hue = 16f, saturation = 0.42f),
     LAVENDER_MIST("Lavender Mist", hue = 258f, saturation = 0.28f),
     MUTED_AMBER("Muted Amber", hue = 36f, saturation = 0.46f),
     SLATE_TEAL("Slate Teal", hue = 186f, saturation = 0.32f),
-    CUSTOM("Custom Color", hue = 211f, saturation = 0.36f)
+    CUSTOM("Custom Color", hue = 256f, saturation = 0.36f)
 }
 
 enum class AppFontChoice(
@@ -96,11 +97,11 @@ enum class AppFontChoice(
 
 @Immutable
 data class ThemeSettings(
-    val readingMode: ReadingMode = ReadingMode.FOLLOW_SYSTEM,
-    val surfaceLook: SurfaceLook = SurfaceLook.LIQUID_GLASS,
-    val accentPreset: AccentPreset = AccentPreset.WARM_SOFT_BLUE,
-    val customHue: Float = 211f,
+    val readingMode: ReadingMode = ReadingMode.NIGHT_VELLUM,
+    val surfaceLook: SurfaceLook = SurfaceLook.SOFT_PAPER,
+    val accentPreset: AccentPreset = AccentPreset.MUTED_PURPLE,
+    val customHue: Float = 256f,
     val noteFont: AppFontChoice = AppFontChoice.SANS,
-    val scriptureFont: AppFontChoice = AppFontChoice.EDITORIAL_SERIF,
+    val scriptureFont: AppFontChoice = AppFontChoice.READING_SERIF,
     val reduceMotionOverride: Boolean = false
 )

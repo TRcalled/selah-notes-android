@@ -13,12 +13,12 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class PreferencesSnapshot(
-    val readingMode: String = ReadingMode.FOLLOW_SYSTEM.name,
-    val surfaceLook: String = SurfaceLook.LIQUID_GLASS.name,
-    val accentPreset: String = AccentPreset.WARM_SOFT_BLUE.name,
-    val customHue: Float = 211f,
+    val readingMode: String = ReadingMode.NIGHT_VELLUM.name,
+    val surfaceLook: String = SurfaceLook.SOFT_PAPER.name,
+    val accentPreset: String = AccentPreset.MUTED_PURPLE.name,
+    val customHue: Float = 256f,
     val noteFont: String = AppFontChoice.SANS.name,
-    val scriptureFont: String = AppFontChoice.EDITORIAL_SERIF.name,
+    val scriptureFont: String = AppFontChoice.READING_SERIF.name,
     val gentleRevealEnabled: Boolean = true,
     val revealSpeed: String = RevealSpeed.GENTLE.name,
     val reduceMotionOverride: Boolean = false,
@@ -37,13 +37,13 @@ data class PreferencesSnapshot(
 
 @Immutable
 data class AppPreferences(
-    val readingMode: ReadingMode = ReadingMode.FOLLOW_SYSTEM,
-    val preDimMode: ReadingMode = ReadingMode.FOLLOW_SYSTEM,
-    val surfaceLook: SurfaceLook = SurfaceLook.LIQUID_GLASS,
-    val accentPreset: AccentPreset = AccentPreset.WARM_SOFT_BLUE,
-    val customHue: Float = 211f,
+    val readingMode: ReadingMode = ReadingMode.NIGHT_VELLUM,
+    val preDimMode: ReadingMode = ReadingMode.NIGHT_VELLUM,
+    val surfaceLook: SurfaceLook = SurfaceLook.SOFT_PAPER,
+    val accentPreset: AccentPreset = AccentPreset.MUTED_PURPLE,
+    val customHue: Float = 256f,
     val noteFont: AppFontChoice = AppFontChoice.SANS,
-    val scriptureFont: AppFontChoice = AppFontChoice.EDITORIAL_SERIF,
+    val scriptureFont: AppFontChoice = AppFontChoice.READING_SERIF,
     val gentleRevealEnabled: Boolean = true,
     val revealSpeed: RevealSpeed = RevealSpeed.GENTLE,
     val reduceMotionOverride: Boolean = false,

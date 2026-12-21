@@ -61,7 +61,7 @@ fun NoteImageStrip(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         imagePaths.forEach { fileName ->
             NoteImageThumbnail(
@@ -87,7 +87,7 @@ private fun NoteImageThumbnail(
 
     Box(
         modifier = Modifier
-            .size(92.dp)
+            .size(96.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(colors.surfaceSubtle)
             .clickable(onClick = onTap)
@@ -111,23 +111,27 @@ private fun NoteImageThumbnail(
             }
         }
 
-        Surface(
-            shape = CircleShape,
-            color = Color.Black.copy(alpha = 0.56f),
+        Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(5.dp)
-                .size(24.dp)
-                .clip(CircleShape)
+                .size(48.dp)
                 .clickable(onClick = onDelete)
+                .padding(4.dp),
+            contentAlignment = Alignment.TopEnd
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
-                    contentDescription = "Remove photo",
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp)
-                )
+            Surface(
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.56f),
+                modifier = Modifier.size(24.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = "Remove photo",
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
             }
         }
     }

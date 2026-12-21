@@ -2,7 +2,6 @@ package com.trcalled.linknotes.feature.boot
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,8 +29,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -44,11 +41,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.trcalled.linknotes.R
+import com.trcalled.linknotes.core.theme.JetBrainsMonoFontFamily
 import com.trcalled.linknotes.core.theme.LocalLinkColors
 import com.trcalled.linknotes.core.theme.LocalReduceMotion
 import com.trcalled.linknotes.core.theme.NewsreaderFontFamily
 import com.trcalled.linknotes.core.theme.PlusJakartaSansFontFamily
-import com.trcalled.linknotes.core.theme.ResolvedReadingMode
 import com.trcalled.linknotes.core.ui.LinkIntegralMark
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -57,10 +54,10 @@ private val EaseOutQuart = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
 /**
  * Reverent ~1.3s Christ-centered cold-launch ink reveal:
- * 1. (0–380ms) Calligraphic `∫` ink draw + quiet sanctuary halo + whisper crossbar
+ * 1. (0–380ms) Clean calligraphic `∫` S-curve ink draw + detached accent dot above curve
  * 2. (240–520ms) `L` and `NK` glide inward/upward to lock up `L∫NK`
  * 3. (440–760ms) "Life Is Nothing without the King" soft word opacity wave
- * 4. (680–1020ms) Center-outward ink rule unveils spaced small-caps `JESUS CHRIST` + Colossians 1:17
+ * 4. (680–1020ms) Center-outward ink rule unveils `Jesus Christ` + Colossians 1:17
  * 5. (1060–1300ms) Smooth crossfade + subtle upward settle of wordmark into Home
  *
  * Tap anywhere to skip in 120ms. Respects Reduce Motion with a gentle 100ms fade.
@@ -77,9 +74,7 @@ fun BootSplashOverlay(
 
     var skipping by remember { mutableStateOf(false) }
 
-    val glowProgress = remember { Animatable(if (reduceMotion) 1f else 0f) }
     val integralDraw = remember { Animatable(if (reduceMotion) 1f else 0f) }
-    val crossDraw = remember { Animatable(if (reduceMotion) 1f else 0f) }
     val beadDraw = remember { Animatable(if (reduceMotion) 1f else 0f) }
     val lettersProgress = remember { Animatable(if (reduceMotion) 1f else 0f) }
     val taglineProgress = remember { Animatable(if (reduceMotion) 1f else 0f) }
@@ -101,19 +96,12 @@ fun BootSplashOverlay(
             return@LaunchedEffect
         }
 
-        // Phase 1: Sanctuary halo + calligraphic ∫ ink stroke (0–380ms)
-        launch {
-            glowProgress.animateTo(1f, tween(durationMillis = 380, easing = FastOutSlowInEasing))
-        }
+        // Phase 1: Clean calligraphic ∫ ink stroke + detached accent dot (0–400ms)
         launch {
             integralDraw.animateTo(1f, tween(durationMillis = 360, easing = EaseOutQuart))
         }
         launch {
-            delay(240L)
-            crossDraw.animateTo(1f, tween(durationMillis = 160, easing = EaseOutQuart))
-        }
-        launch {
-            delay(280L)
+            delay(260L)
             beadDraw.animateTo(1f, tween(durationMillis = 140, easing = EaseOutQuart))
         }
 
@@ -151,8 +139,6 @@ fun BootSplashOverlay(
     }
 
     val interactionSource = remember { MutableInteractionSource() }
-    val warmGold = if (colors.isDark) Color(0xFFE0C28C) else Color(0xFFD9B277)
-    val haloFactor = if (colors.resolvedMode == ResolvedReadingMode.AMOLED) 0.5f else 1f
 
     Box(
         modifier = modifier
@@ -176,36 +162,6 @@ fun BootSplashOverlay(
             },
         contentAlignment = Alignment.Center
     ) {
-        // Restrained sanctuary halo (accent 12% + warm gold 14%, halved on AMOLED)
-        Box(
-            modifier = Modifier
-                .size(280.dp)
-                .drawWithCache {
-                    val center = Offset(size.width / 2f, size.height * 0.45f)
-                    val maxRadius = size.minDimension * 0.54f
-                    val halo = Brush.radialGradient(
-                        colors = listOf(
-                            warmGold.copy(alpha = 0.14f * haloFactor),
-                            colors.accent.copy(alpha = 0.12f * haloFactor),
-                            Color.Transparent
-                        ),
-                        center = center,
-                        radius = maxRadius
-                    )
-                    onDrawBehind {
-                        val p = glowProgress.value
-                        if (p > 0f) {
-                            drawCircle(
-                                brush = halo,
-                                radius = maxRadius * (0.55f + 0.45f * p),
-                                center = center,
-                                alpha = p
-                            )
-                        }
-                    }
-                }
-        )
-
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -240,13 +196,10 @@ fun BootSplashOverlay(
                 )
                 LinkIntegralMark(
                     color = colors.accent,
-                    beadColor = warmGold,
-                    showCrossbar = true,
+                    beadColor = colors.accent,
                     showBead = true,
                     drawProgress = integralDraw.value,
-                    crossProgress = crossDraw.value,
                     beadProgress = beadDraw.value,
-                    glowColor = warmGold.copy(alpha = 0.18f * haloFactor),
                     modifier = Modifier
                         .padding(horizontal = 2.dp)
                         .size(width = 24.dp, height = 52.dp)
@@ -341,12 +294,11 @@ fun BootSplashOverlay(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Colossians 1:17",
-                    fontFamily = NewsreaderFontFamily,
-                    fontStyle = FontStyle.Italic,
+                    fontFamily = JetBrainsMonoFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 11.5.sp,
-                    letterSpacing = 0.2.sp,
-                    color = colors.inkMuted.copy(alpha = 0.74f)
+                    fontSize = 12.sp,
+                    letterSpacing = 0.sp,
+                    color = colors.inkMuted.copy(alpha = 0.78f)
                 )
             }
         }

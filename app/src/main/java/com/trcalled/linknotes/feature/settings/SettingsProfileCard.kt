@@ -26,7 +26,7 @@ fun SettingsProfileCard(
         unfocusedContainerColor = Color.Transparent,
         disabledContainerColor = Color.Transparent,
         focusedIndicatorColor = colors.accent,
-        unfocusedIndicatorColor = colors.outlineSoft.copy(alpha = 0.72f),
+        unfocusedIndicatorColor = colors.outlineSoft,
         focusedTextColor = colors.inkPrimary,
         unfocusedTextColor = colors.inkPrimary,
         focusedLabelColor = colors.accentText,
@@ -36,11 +36,11 @@ fun SettingsProfileCard(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "My Profile & Mentor / Partner",
+                text = "Profile & mentor",
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.inkPrimary
             )
@@ -54,7 +54,7 @@ fun SettingsProfileCard(
         TextField(
             value = preferences.userName,
             onValueChange = { value -> onUpdatePreferences { it.copy(userName = value) } },
-            label = { Text("Your Name") },
+            label = { Text("Your name") },
             placeholder = { Text("Optional") },
             singleLine = true,
             colors = fieldColors,
@@ -64,7 +64,7 @@ fun SettingsProfileCard(
         TextField(
             value = preferences.churchOrGroup,
             onValueChange = { value -> onUpdatePreferences { it.copy(churchOrGroup = value) } },
-            label = { Text("Church / Small Group") },
+            label = { Text("Church or small group") },
             placeholder = { Text("Optional") },
             singleLine = true,
             colors = fieldColors,
@@ -74,7 +74,7 @@ fun SettingsProfileCard(
         TextField(
             value = preferences.mentorName,
             onValueChange = { value -> onUpdatePreferences { it.copy(mentorName = value) } },
-            label = { Text("Mentor / Accountability Partner") },
+            label = { Text("Mentor or accountability partner") },
             placeholder = { Text("e.g., Pastor Mark or Ate Joy") },
             singleLine = true,
             colors = fieldColors,

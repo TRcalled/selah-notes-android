@@ -73,12 +73,12 @@ fun EditorQuickToolbar(
         tonalElevation = 0.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            HairlineDivider(alpha = 0.72f)
+            HairlineDivider()
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (contextItems.isNotEmpty()) {
                     Row(
@@ -86,7 +86,7 @@ fun EditorQuickToolbar(
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         contextItems.forEach { item ->
@@ -99,15 +99,15 @@ fun EditorQuickToolbar(
                                 }
                                 SmartContextItem.Kind.TAKEAWAY -> {
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(8.dp),
                                         color = colors.accentContainer.copy(alpha = 0.78f),
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = 36.dp)
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                            .clip(RoundedCornerShape(8.dp))
                                             .clickable { onTakeawayTap(item.text) }
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
@@ -130,11 +130,11 @@ fun EditorQuickToolbar(
                                 }
                                 SmartContextItem.Kind.OUTLINE_POINT -> {
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(8.dp),
                                         color = colors.surfaceSubtle,
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = 36.dp)
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                            .clip(RoundedCornerShape(8.dp))
                                             .clickable { onOutlinePointTap(item.text) }
                                     ) {
                                         Text(
@@ -143,7 +143,7 @@ fun EditorQuickToolbar(
                                             color = colors.inkSecondary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
                                         )
                                     }
                                 }
@@ -157,7 +157,7 @@ fun EditorQuickToolbar(
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ToolbarPill(LinkIcons.BibleStudy, "+ Verse", onInsertVerseClick)
@@ -166,7 +166,7 @@ fun EditorQuickToolbar(
                     ToolbarPill(LinkIcons.OutlineRules, "1. Point", onInsertNumberClick)
                     ToolbarPill(LinkIcons.NavPrayers, "+ Prayer", onAddPrayerClick)
                     ToolbarPill(Icons.Outlined.AddPhotoAlternate, "Photo", onAttachImageClick)
-                    ToolbarPill(LinkIcons.TidyFormat, "Tidy Up", onTidyUpClick, highlight = true)
+                    ToolbarPill(LinkIcons.TidyFormat, "Tidy", onTidyUpClick, highlight = true)
                 }
             }
         }
@@ -184,14 +184,14 @@ private fun ToolbarPill(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = if (highlight) colors.accentContainer else colors.surface.copy(alpha = 0.72f),
-        border = BorderStroke(0.8.dp, if (highlight) colors.accent.copy(alpha = 0.35f) else colors.outlineSoft.copy(alpha = 0.7f)),
+        border = BorderStroke(0.8.dp, if (highlight) colors.accent.copy(alpha = 0.35f) else colors.outlineSoft),
         modifier = Modifier
-            .defaultMinSize(minHeight = 44.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -200,7 +200,7 @@ private fun ToolbarPill(
                 tint = if (highlight) colors.onAccentContainer else colors.inkSecondary,
                 modifier = Modifier.size(16.dp)
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,

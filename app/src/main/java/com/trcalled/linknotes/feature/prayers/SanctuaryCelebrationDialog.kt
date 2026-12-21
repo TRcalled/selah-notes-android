@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -100,35 +99,20 @@ fun SanctuaryCelebrationDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Quiet olive/lamp ring pulse
+                // Quiet expanding hairline ring (no colored radial glow)
                 Box(
                     modifier = Modifier
                         .size(84.dp)
                         .drawWithCache {
                             val center = Offset(size.width / 2f, size.height / 2f)
-                            val radius = size.minDimension * 0.48f
-                            val halo = Brush.radialGradient(
-                                colors = listOf(
-                                    warmGold.copy(alpha = 0.24f),
-                                    colors.accent.copy(alpha = 0.14f),
-                                    Color.Transparent
-                                ),
-                                center = center,
-                                radius = radius * 1.15f
-                            )
+                            val radius = size.minDimension * 0.44f
                             val ringStroke = Stroke(width = 1.2.dp.toPx())
 
                             onDrawBehind {
                                 val p = ringPulse.value
                                 drawCircle(
-                                    brush = halo,
-                                    radius = radius * (0.65f + 0.45f * p),
-                                    center = center,
-                                    alpha = p
-                                )
-                                drawCircle(
                                     color = warmGold.copy(alpha = (1f - p * 0.4f) * 0.65f),
-                                    radius = radius * (0.64f + 0.22f * p),
+                                    radius = radius * (0.64f + 0.24f * p),
                                     center = center,
                                     style = ringStroke
                                 )

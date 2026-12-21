@@ -40,6 +40,20 @@ object LinkIcons {
         )
     }
 
+    private fun ImageVector.Builder.filledStrokePath(
+        strokeWidth: Float = 1.5f,
+        pathData: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit
+    ) {
+        path(
+            fill = SolidColor(Color.Black),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = strokeWidth,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+            pathBuilder = pathData
+        )
+    }
+
     /** Open book with a quiet dawn arc above — replaces Icons.Outlined.Spa. */
     val DevotionDawn: ImageVector by lazy {
         strokeVector("DevotionDawn") {
@@ -67,24 +81,34 @@ object LinkIcons {
         }
     }
 
-    /** Minimalist sanctuary arch & whisper cross — replaces Icons.Outlined.Church. */
+    /** Minimalist wide lectern with open Scripture resting on top — replaces tombstone-like arch. */
     val SermonPulpit: ImageVector by lazy {
         strokeVector("SermonPulpit") {
             strokePath {
-                // Subtle sanctuary arch
-                moveTo(6f, 20.5f)
-                lineTo(6f, 10.5f)
-                curveTo(6f, 6.3f, 8.7f, 3.5f, 12f, 3.5f)
-                curveTo(15.3f, 3.5f, 18f, 6.3f, 18f, 10.5f)
-                lineTo(18f, 20.5f)
-                // Baseline
-                moveTo(4f, 20.5f)
-                lineTo(20f, 20.5f)
-                // Whisper cross inside arch
-                moveTo(12f, 8f)
-                lineTo(12f, 15.5f)
-                moveTo(9.5f, 10.5f)
-                lineTo(14.5f, 10.5f)
+                // Open Scripture book resting on the lectern
+                moveTo(5.5f, 5.2f)
+                curveTo(7.8f, 4.7f, 10.2f, 5.1f, 12f, 6.4f)
+                curveTo(13.8f, 5.1f, 16.2f, 4.7f, 18.5f, 5.2f)
+                lineTo(18.5f, 10.4f)
+                lineTo(5.5f, 10.4f)
+                close()
+                // Center book spine
+                moveTo(12f, 6.4f)
+                lineTo(12f, 10.4f)
+                // Wide slanted lectern desk lip
+                moveTo(3.5f, 10.4f)
+                lineTo(20.5f, 10.4f)
+                lineTo(19.2f, 12.6f)
+                lineTo(4.8f, 12.6f)
+                close()
+                // Narrow central lectern pillar
+                moveTo(10.2f, 12.6f)
+                lineTo(9.4f, 19.8f)
+                moveTo(13.8f, 12.6f)
+                lineTo(14.6f, 19.8f)
+                // Stepped wide base
+                moveTo(6.5f, 19.8f)
+                lineTo(17.5f, 19.8f)
             }
         }
     }
@@ -267,10 +291,44 @@ object LinkIcons {
         }
     }
 
+    /** Minimalist open notebook library icon (filled active state). */
+    val NavLibraryFilled: ImageVector by lazy {
+        strokeVector("NavLibraryFilled") {
+            filledStrokePath {
+                moveTo(4.2f, 5.8f)
+                curveTo(7f, 5.2f, 9.8f, 5.7f, 12f, 7.2f)
+                lineTo(12f, 19f)
+                curveTo(9.8f, 17.6f, 7f, 17.2f, 4.2f, 17.8f)
+                close()
+                moveTo(19.8f, 5.8f)
+                curveTo(17f, 5.2f, 14.2f, 5.7f, 12f, 7.2f)
+                lineTo(12f, 19f)
+                curveTo(14.2f, 17.6f, 17f, 17.2f, 19.8f, 17.8f)
+                close()
+            }
+        }
+    }
+
     /** Minimalist folded hands / quiet heart-vessel prayer icon. */
     val NavPrayers: ImageVector by lazy {
         strokeVector("NavPrayers") {
             strokePath {
+                moveTo(12f, 19.6f)
+                curveTo(12f, 19.6f, 4.5f, 14.8f, 4.5f, 9.5f)
+                curveTo(4.5f, 6.8f, 6.6f, 4.8f, 9.1f, 4.8f)
+                curveTo(10.5f, 4.8f, 11.4f, 5.6f, 12f, 6.7f)
+                curveTo(12.6f, 5.6f, 13.5f, 4.8f, 14.9f, 4.8f)
+                curveTo(17.4f, 4.8f, 19.5f, 6.8f, 19.5f, 9.5f)
+                curveTo(19.5f, 14.8f, 12f, 19.6f, 12f, 19.6f)
+                close()
+            }
+        }
+    }
+
+    /** Minimalist heart-vessel prayer icon (filled active state). */
+    val NavPrayersFilled: ImageVector by lazy {
+        strokeVector("NavPrayersFilled") {
+            filledStrokePath {
                 moveTo(12f, 19.6f)
                 curveTo(12f, 19.6f, 4.5f, 14.8f, 4.5f, 9.5f)
                 curveTo(4.5f, 6.8f, 6.6f, 4.8f, 9.1f, 4.8f)

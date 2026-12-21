@@ -37,7 +37,7 @@ private fun BrandSystemPreviewBody() {
     ) {
         LinkWordmark(fontSize = 30.sp, showBead = true)
         Text(
-            text = "JESUS CHRIST  ·  COLOSSIANS 1:17",
+            text = "Jesus Christ · Colossians 1:17",
             style = styles.editorialKicker,
             color = colors.accentText
         )

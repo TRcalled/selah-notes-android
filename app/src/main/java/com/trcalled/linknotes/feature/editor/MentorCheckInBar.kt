@@ -74,7 +74,7 @@ fun MentorCheckInBar(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Send Devotion to $partnerLabel",
+                        text = "Send devotion to $partnerLabel",
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.inkPrimary
                     )

@@ -68,14 +68,14 @@ fun CalmVerseBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "${if (verse.isTagalog) "TAGALOG" else "ENGLISH"}  ·  BLB ${preferredTranslation.label}",
+                text = "${if (verse.isTagalog) "Tagalog" else "English"} · BLB ${preferredTranslation.label}",
                 style = styles.editorialKicker,
-                color = colors.accentText
+                color = colors.inkMuted
             )
 
             Text(
@@ -97,11 +97,11 @@ fun CalmVerseBottomSheet(
 
             // Primary Open in BLB action
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = colors.accent,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = 50.dp)
+                    .defaultMinSize(minHeight = 48.dp)
                     .tactileScaleClick {
                         val opened = BlbUrlMapper.openInBlb(context, verse, preferredTranslation)
                         if (!opened) {
@@ -142,7 +142,7 @@ fun CalmVerseBottomSheet(
                 if (onPinKeyVerse != null) {
                     VerseActionRow(
                         icon = Icons.Outlined.PushPin,
-                        title = "Pin as Key Verse",
+                        title = "Pin as key verse",
                         subtitle = "Highlight this reference at the top of your note",
                         onClick = {
                             onPinKeyVerse(verse.normalizedText)
@@ -155,7 +155,7 @@ fun CalmVerseBottomSheet(
                 if (onSaveToReflect != null) {
                     VerseActionRow(
                         icon = Icons.Outlined.BookmarkAdd,
-                        title = "Save to Remember & Reflect",
+                        title = "Save to A quiet pause",
                         subtitle = "Let this verse gently return on your Home screen",
                         onClick = {
                             onSaveToReflect(verse.normalizedText)
@@ -167,7 +167,7 @@ fun CalmVerseBottomSheet(
 
                 VerseActionRow(
                     icon = Icons.Outlined.ContentCopy,
-                    title = "Copy Reference",
+                    title = "Copy reference",
                     subtitle = verse.normalizedText,
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -181,7 +181,7 @@ fun CalmVerseBottomSheet(
                     HairlineDivider()
                     VerseActionRow(
                         icon = LinkIcons.NavPrayers,
-                        title = "Add to Prayers",
+                        title = "Add to prayers",
                         subtitle = "Turn this passage into a prayer item",
                         onClick = {
                             onAddToPrayers(verse.normalizedText)

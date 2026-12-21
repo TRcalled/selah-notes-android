@@ -82,8 +82,8 @@ fun NoteSummaryRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .tactileScaleClick(pressedScale = 0.99f) { onOpenNote(note.id) }
-                .padding(vertical = 15.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Bare metadata line: mode icon + label + optional bookmark | mono date
             Row(
@@ -102,14 +102,14 @@ fun NoteSummaryRow(
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = note.mode.shortLabel.uppercase(),
+                        text = note.mode.shortLabel,
                         style = styles.editorialKicker,
                         color = colors.inkMuted
                     )
                     if (note.isPinnedToReflect) {
                         Icon(
                             imageVector = Icons.Outlined.Bookmark,
-                            contentDescription = "Saved to Remember & Reflect",
+                            contentDescription = "Saved to A quiet pause",
                             tint = colors.accentText,
                             modifier = Modifier.size(13.dp)
                         )
@@ -156,10 +156,9 @@ fun NoteSummaryRow(
             }
 
             if (verseChips.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(1.dp))
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     verseChips.forEach { verse ->
                         VersePillChip(
@@ -205,26 +204,30 @@ fun VersePillChip(
     val colors = LocalLinkColors.current
     val styles = LocalLinkTextStyles.current
 
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = colors.surface.copy(alpha = if (colors.isGlass) 0.72f else 0.9f),
-        border = BorderStroke(0.8.dp, colors.accent.copy(alpha = 0.28f)),
+    androidx.compose.foundation.layout.Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 32.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.CenterStart
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = colors.surface.copy(alpha = if (colors.isGlass) 0.72f else 0.9f),
+            border = BorderStroke(0.8.dp, colors.accent.copy(alpha = 0.24f)),
         ) {
-            Text(
-                text = text,
-                style = styles.scriptureReference,
-                color = colors.accentText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = text,
+                    style = styles.scriptureReference,
+                    color = colors.accentText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
