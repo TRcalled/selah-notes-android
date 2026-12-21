@@ -171,17 +171,17 @@ class RichDocumentAndEngineTest {
     @Test
     fun undoRedoHistoryRestoresMultipleStepsAccurately() {
         val snap0 = EditorSnapshot(
-            document = RichDocument(listOf(RichBlock(id = "b1", text = "One"))),
+            document = RichDocument(blocks = listOf(RichBlock(id = "b1", text = "One"))),
             focusedBlockId = "b1",
             cursorOffset = 3
         )
         val snap1 = EditorSnapshot(
-            document = RichDocument(listOf(RichBlock(id = "b1", text = "One Two"))),
+            document = RichDocument(blocks = listOf(RichBlock(id = "b1", text = "One Two"))),
             focusedBlockId = "b1",
             cursorOffset = 7
         )
         val snap2 = EditorSnapshot(
-            document = RichDocument(listOf(RichBlock(id = "b1", text = "One Two Three"))),
+            document = RichDocument(blocks = listOf(RichBlock(id = "b1", text = "One Two Three"))),
             focusedBlockId = "b1",
             cursorOffset = 13
         )
@@ -206,7 +206,7 @@ class RichDocumentAndEngineTest {
 
     @Test
     fun typingStyleAppliesToNewCharactersAndSelectionToggleClearsCleanly() {
-        val doc = RichDocument(listOf(RichBlock(id = "b1", text = "Hi ")))
+        val doc = RichDocument(blocks = listOf(RichBlock(id = "b1", text = "Hi ")))
         val typed = RichTextEditorEngine.applyBlockTextChange(
             document = doc,
             blockId = "b1",
