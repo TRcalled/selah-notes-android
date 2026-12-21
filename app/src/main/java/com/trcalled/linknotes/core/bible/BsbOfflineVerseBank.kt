@@ -185,4 +185,21 @@ object BsbOfflineVerseBank {
         RandomBibleVerse(bookId = "REV", bookName = "Revelation", chapter = 21, verse = 4, reference = "Revelation 21:4", text = "‘He will wipe away every tear from their eyes,’ and there will be no more death or mourning or crying or pain, for the former things have passed away.", translation = "BSB"),
         RandomBibleVerse(bookId = "REV", bookName = "Revelation", chapter = 22, verse = 13, reference = "Revelation 22:13", text = "I am the Alpha and the Omega, the First and the Last, the Beginning and the End.", translation = "BSB")
     )
+
+    private val referenceIndex: Map<String, RandomBibleVerse> by lazy {
+        verses.associateBy { it.reference.lowercase() }
+    }
+
+    /**
+     * Looks up a verified BSB verse from the offline bank using canonical reference
+     * (e.g., "John 3:16", "Psalm 23:1", or "Psalms 23:1").
+     */
+    fun findByReference(canonicalRef: String): RandomBibleVerse? {
+        val key = canonicalRef.trim().lowercase()
+        referenceIndex[key]?.let { return it }
+        if (key.startsWith("psalms ")) {
+            return referenceIndex["psalm " + key.removePrefix("psalms ")]
+        }
+        return null
+    }
 }

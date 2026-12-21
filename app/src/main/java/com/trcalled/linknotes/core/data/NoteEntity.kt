@@ -25,6 +25,8 @@ data class NoteEntity(
     val imagePaths: String = "",
     /** JSON-encoded map of section label -> user content (SOAP, Outline, etc.). */
     val structuredSectionsJson: String = "",
+    /** JSON-encoded structured RichDocument for lossless WYSIWYG blocks & inline spans. */
+    val richContentJson: String = "",
     val isPinnedToReflect: Boolean = false,
     /** Timestamp when this Personal Devotion was shared with a mentor / accountability partner. */
     val sentToPartnerAt: Long? = null,

@@ -6,6 +6,13 @@ A calm, lightweight, **100% offline-first** Android notes app for Christians, cr
 
 ---
 
+## What's New in v1.1.1 — WYSIWYG Rich Editor & Themed Export
+
+- **Google Docs-Level WYSIWYG Block & Span Editor:** Structured `RichDocument` engine (`Paragraph`, `Heading 1`, `Heading 2`, `Bullet`, `Numbered`, `Checkbox`, `Callout`, `Divider ∫`) with strict 1:1 `OffsetMapping.Identity` inline spans (**Bold**, *Italic*, Underline, Strikethrough, 4 calm Highlight tones, and live VerseRef highlights)—zero raw Markdown clutter and zero `OffsetMapping` crashes.
+- **Non-Destructive Upgrade (`Migration(3, 4)`):** Adds `richContentJson` alongside synced plain text `body` so every note from `v1.0.0`/`v1.1.0` upgrades losslessly with Search, Backup, Mentor Check-In, and Remember & Reflect intact.
+- **Beginner-Friendly Calm UX:** Subtle `"Saved"` indicator, collapsed mode header with 1-tap starter templates, **Focus Mode**, simple 5-item primary IME bar (`Aa`, `☑ List`, `Verse`, `Photo`, `Tidy`), expandable GDocs formatting ribbon (`Undo`/`Redo`, inline styles, highlights, headings, lists, callout, divider, indent/outdent), live as-you-type triggers (`- `, `* `, `1. `, `[] `, `# `, `## `, `>> `, `---`, English/Tagalog shorthand verses), and offline BSB verse quote insertion inside `CalmVerseBottomSheet`.
+- **Unified Share & Export (`.pdf`, `.docx`, Quote Poster, Clean Text):** Native `PdfDocument` export with bundled `Newsreader`, `Plus Jakarta Sans`, and `JetBrains Mono` typography; lightweight pure-Kotlin OOXML `.docx` generator (`ZipOutputStream`, zero Apache POI bloat) with strict XML escaping and embedded images; 4:5 editorial `.png` Quote Poster; 3 Document Themes (**Warm Parchment**, **Classic Print**, **Night Vellum**); and both SAF **Save file** and `FileProvider` **Share**.
+
 ## What's New in v1.1.0 — Human Craft Redesign
 
 - **Bundled Editorial Typography (100% Offline):** Ships static `.ttf` weights for **Newsreader**, **Literata**, **Plus Jakarta Sans**, and **JetBrains Mono** with dark-mode optical compensation (+1sp leading, +0.08sp tracking, capped display weight) and a `640dp` tablet reading measure.

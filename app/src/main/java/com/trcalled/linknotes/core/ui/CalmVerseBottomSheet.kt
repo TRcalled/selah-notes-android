@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.PostAdd
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -30,13 +31,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.trcalled.linknotes.core.bible.BlbUrlMapper
+import com.trcalled.linknotes.core.bible.BsbOfflineVerseBank
 import com.trcalled.linknotes.core.bible.DetectedVerse
 import com.trcalled.linknotes.core.theme.BlbTranslation
 import com.trcalled.linknotes.core.theme.LocalLinkColors
@@ -48,6 +52,7 @@ fun CalmVerseBottomSheet(
     verse: DetectedVerse,
     preferredTranslation: BlbTranslation,
     onDismiss: () -> Unit,
+    onInsertText: ((String) -> Unit)? = null,
     onPinKeyVerse: ((String) -> Unit)? = null,
     onSaveToReflect: ((String) -> Unit)? = null,
     onAddToPrayers: ((String) -> Unit)? = null
@@ -56,6 +61,9 @@ fun CalmVerseBottomSheet(
     val styles = LocalLinkTextStyles.current
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val offlineVerse = remember(verse.canonicalDisplay) {
+        BsbOfflineVerseBank.findByReference(verse.canonicalDisplay)
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -83,15 +91,29 @@ fun CalmVerseBottomSheet(
                 style = MaterialTheme.typography.headlineMedium,
                 color = colors.inkPrimary
             )
-            Text(
-                text = if (verse.isTagalog && !verse.normalizedText.startsWith(verse.book.canonicalEnglish, ignoreCase = true)) {
-                    "Also known as ${verse.canonicalDisplay} · ready to read or save"
-                } else {
-                    "Open to read the passage, pin it, or lift it up in prayer"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.inkMuted
-            )
+            if (offlineVerse != null) {
+                Text(
+                    text = "“${offlineVerse.text}”",
+                    style = styles.scriptureQuote.copy(fontStyle = FontStyle.Italic),
+                    color = colors.inkPrimary,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                Text(
+                    text = "BSB (Public Domain CC0)",
+                    style = styles.subtleLabel,
+                    color = colors.inkMuted
+                )
+            } else {
+                Text(
+                    text = if (verse.isTagalog && !verse.normalizedText.startsWith(verse.book.canonicalEnglish, ignoreCase = true)) {
+                        "Also known as ${verse.canonicalDisplay} · ready to read or save"
+                    } else {
+                        "Open to read the passage, pin it, or lift it up in prayer"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.inkMuted
+                )
+            }
 
             Spacer(modifier = Modifier.height(6.dp))
 
@@ -139,6 +161,24 @@ fun CalmVerseBottomSheet(
 
             // Flat hairline-divided action rows (no nested boxed cards or icon squares)
             Column(modifier = Modifier.fillMaxWidth()) {
+                if (onInsertText != null) {
+                    val snippet = if (offlineVerse != null) {
+                        "“${offlineVerse.text}” — ${offlineVerse.reference} (BSB)"
+                    } else {
+                        "${verse.normalizedText} "
+                    }
+                    VerseActionRow(
+                        icon = Icons.Outlined.PostAdd,
+                        title = if (offlineVerse != null) "Insert verse quote" else "Insert reference",
+                        subtitle = if (offlineVerse != null) "Add the full BSB text right into your note" else verse.normalizedText,
+                        onClick = {
+                            onInsertText(snippet)
+                            onDismiss()
+                        }
+                    )
+                    HairlineDivider()
+                }
+
                 if (onPinKeyVerse != null) {
                     VerseActionRow(
                         icon = Icons.Outlined.PushPin,

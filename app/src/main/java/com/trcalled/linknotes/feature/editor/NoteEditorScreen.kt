@@ -9,6 +9,10 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,9 +23,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.widthIn
-import com.trcalled.linknotes.core.theme.READING_MEASURE_MAX_WIDTH
-import com.trcalled.linknotes.core.ui.HairlineDivider
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,7 +31,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -40,9 +43,10 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.FullscreenExit
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Share
@@ -69,6 +73,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,29 +82,39 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import com.trcalled.linknotes.core.bible.BsbOfflineVerseBank
 import com.trcalled.linknotes.core.bible.DetectedVerse
 import com.trcalled.linknotes.core.bible.VerseDetector
 import com.trcalled.linknotes.core.data.AppPreferences
 import com.trcalled.linknotes.core.data.NoteEntity
 import com.trcalled.linknotes.core.data.NoteMode
 import com.trcalled.linknotes.core.data.PrayerEntity
-import com.trcalled.linknotes.core.formatter.FormatOptions
-import com.trcalled.linknotes.core.formatter.LocalAutoFormatter
+import com.trcalled.linknotes.core.export.ExportNotePayload
 import com.trcalled.linknotes.core.media.LocalImageStorage
 import com.trcalled.linknotes.core.mentor.MentorCheckInPolicy
-import com.trcalled.linknotes.core.theme.JetBrainsMonoFontFamily
+import com.trcalled.linknotes.core.richtext.EditorSnapshot
+import com.trcalled.linknotes.core.richtext.HighlightTone
+import com.trcalled.linknotes.core.richtext.RichBlockType
+import com.trcalled.linknotes.core.richtext.RichDocument
+import com.trcalled.linknotes.core.richtext.RichDocumentCodec
+import com.trcalled.linknotes.core.richtext.RichDocumentSerializer
+import com.trcalled.linknotes.core.richtext.RichHistory
+import com.trcalled.linknotes.core.richtext.RichTextEditorEngine
+import com.trcalled.linknotes.core.richtext.SpanStyleKind
+import com.trcalled.linknotes.core.richtext.TypingStyleState
 import com.trcalled.linknotes.core.theme.LocalLinkColors
-import com.trcalled.linknotes.core.theme.LocalLinkTextStyles
+import com.trcalled.linknotes.core.theme.READING_MEASURE_MAX_WIDTH
 import com.trcalled.linknotes.core.ui.AmbientSanctuaryBackdrop
 import com.trcalled.linknotes.core.ui.CalmVerseBottomSheet
 import com.trcalled.linknotes.core.ui.FriendlyDateFormatter
+import com.trcalled.linknotes.core.ui.HairlineDivider
 import com.trcalled.linknotes.core.ui.icon
 import com.trcalled.linknotes.feature.prayers.PrayerEditorBottomSheet
 import kotlinx.coroutines.delay
@@ -123,7 +138,6 @@ fun NoteEditorScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalLinkColors.current
-    val styles = LocalLinkTextStyles.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -135,7 +149,14 @@ fun NoteEditorScreen(
 
     var mode by remember(initialNoteId, initialMode) { mutableStateOf(initialMode) }
     var title by remember(initialNoteId) { mutableStateOf("") }
-    var bodyField by remember(initialNoteId) { mutableStateOf(TextFieldValue("")) }
+    var document by remember(initialNoteId) { mutableStateOf(RichDocument.empty()) }
+    var focusedBlockId by remember(initialNoteId) { mutableStateOf(document.blocks.first().id) }
+    var selectionByBlock by remember(initialNoteId) { mutableStateOf(mapOf(focusedBlockId to TextRange(0))) }
+    var focusRequestToken by remember(initialNoteId) { mutableIntStateOf(0) }
+    var history by remember(initialNoteId) { mutableStateOf(RichHistory()) }
+    var typingStyle by remember(initialNoteId) { mutableStateOf(TypingStyleState.DEFAULT) }
+    var lastHistoryPushMs by remember(initialNoteId) { mutableLongStateOf(0L) }
+
     var speaker by remember(initialNoteId) { mutableStateOf("") }
     var series by remember(initialNoteId) { mutableStateOf("") }
     var churchOrEvent by remember(initialNoteId) { mutableStateOf("") }
@@ -148,10 +169,11 @@ fun NoteEditorScreen(
     var sentToPartnerAt by remember(initialNoteId) { mutableStateOf<Long?>(null) }
     var sentPartnerName by remember(initialNoteId) { mutableStateOf("") }
 
-    // Immediate calm writing canvas: header stays collapsed by default across all modes
-    var headerExpanded by remember(initialNoteId) {
-        mutableStateOf(false)
-    }
+    // Calm beginner-friendly defaults
+    var headerExpanded by remember(initialNoteId) { mutableStateOf(false) }
+    var formatDrawerOpen by remember(initialNoteId) { mutableStateOf(false) }
+    var focusMode by remember(initialNoteId) { mutableStateOf(false) }
+
     var showModeMenu by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var showVerseInsertDialog by remember { mutableStateOf(false) }
@@ -164,6 +186,70 @@ fun NoteEditorScreen(
     var dirty by remember(initialNoteId) { mutableStateOf(false) }
     var saveStatus by remember { mutableStateOf("Saved") }
 
+    val plainBodyText = remember(document) { RichDocumentCodec.toPlainText(document) }
+
+    val focusedBlock = remember(document, focusedBlockId) {
+        document.blocks.firstOrNull { it.id == focusedBlockId } ?: document.blocks.first()
+    }
+    val focusedSelection = selectionByBlock[focusedBlock.id] ?: TextRange(focusedBlock.text.length)
+    val activeInlineStyles = remember(focusedBlock, focusedSelection, typingStyle) {
+        RichTextEditorEngine.activeStylesAt(
+            block = focusedBlock,
+            selStart = focusedSelection.start,
+            selEnd = focusedSelection.end,
+            typingStyle = typingStyle
+        )
+    }
+
+    fun currentSnapshot(): EditorSnapshot = EditorSnapshot(
+        document = document,
+        focusedBlockId = focusedBlock.id,
+        cursorOffset = focusedSelection.end.coerceIn(0, focusedBlock.text.length)
+    )
+
+    fun pushUndoSnapshot(force: Boolean = true) {
+        val now = System.currentTimeMillis()
+        if (force || now - lastHistoryPushMs > 900L) {
+            history = history.push(currentSnapshot())
+            lastHistoryPushMs = now
+        }
+    }
+
+    fun applyEngineResult(
+        result: com.trcalled.linknotes.core.richtext.BlockEditResult,
+        requestFocus: Boolean = true
+    ) {
+        document = result.document
+        focusedBlockId = result.focusedBlockId
+        selectionByBlock = selectionByBlock + (result.focusedBlockId to TextRange(result.cursorOffset))
+        if (requestFocus) {
+            focusRequestToken++
+        }
+        dirty = true
+    }
+
+    fun performUndo() {
+        val undone = history.undo(currentSnapshot()) ?: return
+        history = undone.first
+        val snap = undone.second
+        document = snap.document
+        focusedBlockId = snap.focusedBlockId
+        selectionByBlock = selectionByBlock + (snap.focusedBlockId to TextRange(snap.cursorOffset))
+        focusRequestToken++
+        dirty = true
+    }
+
+    fun performRedo() {
+        val redone = history.redo(currentSnapshot()) ?: return
+        history = redone.first
+        val snap = redone.second
+        document = snap.document
+        focusedBlockId = snap.focusedBlockId
+        selectionByBlock = selectionByBlock + (snap.focusedBlockId to TextRange(snap.cursorOffset))
+        focusRequestToken++
+        dirty = true
+    }
+
     LaunchedEffect(initialNoteId) {
         if (initialNoteId != null && initialNoteId > 0L) {
             val existing = onLoadNote(initialNoteId)
@@ -173,7 +259,16 @@ fun NoteEditorScreen(
                 updatedAt = existing.updatedAtEpochMs
                 mode = existing.mode
                 title = existing.title
-                bodyField = TextFieldValue(existing.body, TextRange(existing.body.length))
+                val decoded = RichDocumentSerializer.decodeOrParseLegacy(
+                    richContentJson = existing.richContentJson,
+                    legacyBody = existing.body
+                )
+                document = decoded
+                val firstEditable = decoded.blocks.firstOrNull { it.type != RichBlockType.DIVIDER }
+                    ?: decoded.blocks.first()
+                focusedBlockId = firstEditable.id
+                selectionByBlock = mapOf(firstEditable.id to TextRange(firstEditable.text.length))
+                history = RichHistory()
                 speaker = existing.speaker
                 series = existing.series
                 churchOrEvent = existing.churchOrEvent
@@ -191,8 +286,10 @@ fun NoteEditorScreen(
     }
 
     suspend fun persistNow(): Long {
+        val syncedPlainBody = RichDocumentCodec.toPlainText(document)
         val hasContent = title.isNotBlank() ||
-            bodyField.text.isNotBlank() ||
+            syncedPlainBody.isNotBlank() ||
+            !document.isEffectivelyEmpty() ||
             speaker.isNotBlank() ||
             series.isNotBlank() ||
             churchOrEvent.isNotBlank() ||
@@ -211,7 +308,7 @@ fun NoteEditorScreen(
             id = noteId,
             mode = mode,
             title = title.trim(),
-            body = bodyField.text,
+            body = syncedPlainBody,
             speaker = speaker.trim(),
             series = series.trim(),
             churchOrEvent = churchOrEvent.trim(),
@@ -220,6 +317,7 @@ fun NoteEditorScreen(
             tags = tags.joinToString(", "),
             imagePaths = imagePaths.joinToString(", "),
             structuredSectionsJson = onEncodeSections(sections),
+            richContentJson = RichDocumentSerializer.encode(document),
             isPinnedToReflect = isPinnedToReflect,
             sentToPartnerAt = sentToPartnerAt,
             sentPartnerName = sentPartnerName,
@@ -310,7 +408,7 @@ fun NoteEditorScreen(
 
     // Gentle debounced auto-save
     LaunchedEffect(
-        loaded, dirty, mode, title, bodyField.text, speaker, series,
+        loaded, dirty, mode, title, document, speaker, series,
         churchOrEvent, passage, keyVerse, tags, imagePaths, sections,
         isPinnedToReflect, sentToPartnerAt, sentPartnerName
     ) {
@@ -352,11 +450,10 @@ fun NoteEditorScreen(
             passage = passage,
             keyVerse = keyVerse,
             sections = sections,
-            body = bodyField.text,
+            body = plainBodyText,
             dateLabel = FriendlyDateFormatter.formatFullDate(System.currentTimeMillis())
         )
 
-        // Copy message so Messenger/Viber users can paste cleanly if their app strips captions
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         clipboard?.setPrimaryClip(ClipData.newPlainText("L∫NK Devotion", formattedMessage))
         Toast.makeText(
@@ -387,75 +484,117 @@ fun NoteEditorScreen(
         }
     }
 
-    // Smart context suggestions extracted offline from current note
-    val contextItems = remember(passage, keyVerse, bodyField.text) {
+    // Smart context suggestions extracted offline from the rich document & header
+    val contextItems = remember(passage, keyVerse, document) {
         val items = mutableListOf<SmartContextItem>()
-        val combined = listOf(keyVerse, passage, bodyField.text).joinToString("\n")
-        VerseDetector.detectUniqueNormalized(combined).take(6).forEach { verse ->
+        RichTextEditorEngine.detectUniqueVerses(passage, keyVerse, document).take(6).forEach { verse ->
             items += SmartContextItem(SmartContextItem.Kind.VERSE, verse.normalizedText, verse)
         }
-        bodyField.text.lineSequence()
-            .map { it.trim() }
-            .filter { it.startsWith(">> ") && it.length > 3 }
-            .take(3)
-            .forEach { line ->
-                items += SmartContextItem(SmartContextItem.Kind.TAKEAWAY, line.removePrefix(">> ").trim())
-            }
-        bodyField.text.lineSequence()
-            .map { it.trim() }
-            .filter { Regex("^(\\d+|[IVX]+)\\.\\s+\\S").containsMatchIn(it) }
+        RichTextEditorEngine.extractTakeaways(document).take(3).forEach { takeaway ->
+            items += SmartContextItem(SmartContextItem.Kind.TAKEAWAY, takeaway)
+        }
+        document.blocks
+            .filter { it.type == RichBlockType.NUMBERED && it.text.isNotBlank() }
             .take(2)
-            .forEach { line ->
-                items += SmartContextItem(SmartContextItem.Kind.OUTLINE_POINT, line)
+            .forEach { block ->
+                items += SmartContextItem(SmartContextItem.Kind.OUTLINE_POINT, block.text)
             }
         items
     }
 
-    fun insertAtCursor(snippet: String) {
-        val current = bodyField.text
-        val start = bodyField.selection.start.coerceIn(0, current.length)
-        val end = bodyField.selection.end.coerceIn(0, current.length)
-        val needsNewline = start > 0 && current[start - 1] != '\n' && snippet.startsWith("\n")
-        val actualInsert = if (!needsNewline && snippet.startsWith("\n")) snippet.removePrefix("\n") else snippet
-        val updated = current.substring(0, start) + actualInsert + current.substring(end)
-        val newCursor = (start + actualInsert.length).coerceIn(0, updated.length)
-        bodyField = TextFieldValue(updated, TextRange(newCursor))
-        markDirty()
+    fun insertAtActiveCursor(snippet: String) {
+        pushUndoSnapshot(force = true)
+        val result = RichTextEditorEngine.insertTextAtCursor(
+            document = document,
+            blockId = focusedBlock.id,
+            cursorStart = focusedSelection.start,
+            cursorEnd = focusedSelection.end,
+            snippet = snippet,
+            typingStyle = typingStyle
+        )
+        applyEngineResult(result, requestFocus = true)
+    }
+
+    fun handleToggleInlineStyle(kind: SpanStyleKind, tone: HighlightTone?) {
+        val safeStart = minOf(focusedSelection.start, focusedSelection.end).coerceIn(0, focusedBlock.text.length)
+        val safeEnd = maxOf(focusedSelection.start, focusedSelection.end).coerceIn(0, focusedBlock.text.length)
+        if (safeStart == safeEnd) {
+            typingStyle = typingStyle.toggle(kind, tone)
+        } else {
+            pushUndoSnapshot(force = true)
+            document = RichTextEditorEngine.toggleInlineSpan(
+                document = document,
+                blockId = focusedBlock.id,
+                selectionStart = safeStart,
+                selectionEnd = safeEnd,
+                kind = kind,
+                highlightTone = tone
+            )
+            dirty = true
+        }
     }
 
     fun runTidyUp() {
-        val before = bodyField
-        val result = LocalAutoFormatter.format(
-            input = before.text,
-            options = FormatOptions(
-                normalizeVerseRefs = preferences.autoNormalizeRefs,
-                normalizeCallouts = preferences.autoCallouts,
-                cleanBulletsAndOutlines = true,
-                collapseExtraBlankLines = true
-            )
+        val beforeDoc = document
+        val (tidied, stats) = RichTextEditorEngine.tidyDocument(
+            document = beforeDoc,
+            normalizeRefs = preferences.autoNormalizeRefs
         )
-        if (result.changed) {
-            bodyField = TextFieldValue(result.formattedText, TextRange(result.formattedText.length))
-            markDirty()
+        if (stats.changed) {
+            pushUndoSnapshot(force = true)
+            document = tidied
+            val safeFocus = tidied.blocks.firstOrNull { it.id == focusedBlockId }
+                ?: tidied.blocks.firstOrNull { it.type != RichBlockType.DIVIDER }
+                ?: tidied.blocks.first()
+            focusedBlockId = safeFocus.id
+            selectionByBlock = selectionByBlock + (safeFocus.id to TextRange(safeFocus.text.length))
+            focusRequestToken++
+            dirty = true
         }
         scope.launch {
             val action = snackbarHostState.showSnackbar(
-                message = result.summaryMessage(),
-                actionLabel = if (result.changed) "Undo" else null,
+                message = stats.summaryMessage(),
+                actionLabel = if (stats.changed) "Undo" else null,
                 duration = SnackbarDuration.Short
             )
             if (action == SnackbarResult.ActionPerformed) {
-                bodyField = before
-                markDirty()
+                document = beforeDoc
+                dirty = true
             }
         }
     }
 
     val cleanSummaryText = remember(
-        mode, title, speaker, series, churchOrEvent, passage, keyVerse, tags, sections, bodyField.text, updatedAt
+        mode, title, speaker, series, churchOrEvent, passage, keyVerse, tags, sections, plainBodyText, updatedAt
     ) {
         EditorSummaryBuilder.buildCleanSummary(
-            mode, title, speaker, series, churchOrEvent, passage, keyVerse, tags, sections, bodyField.text, updatedAt
+            mode, title, speaker, series, churchOrEvent, passage, keyVerse, tags, sections, plainBodyText, updatedAt
+        )
+    }
+
+    val exportPayload = remember(
+        mode, title, speaker, series, churchOrEvent, passage, keyVerse, tags, sections,
+        document, validImageFiles, updatedAt
+    ) {
+        val detectedKey = VerseDetector.detectFirst(keyVerse.ifBlank { passage })
+        val keyVerseQuote = detectedKey?.let { BsbOfflineVerseBank.findByReference(it.canonicalDisplay)?.text }
+        ExportNotePayload(
+            mode = mode,
+            title = title,
+            speaker = speaker,
+            series = series,
+            churchOrEvent = churchOrEvent,
+            passage = passage,
+            keyVerse = keyVerse,
+            tags = tags,
+            sections = sections,
+            document = document,
+            imageFiles = validImageFiles,
+            updatedAtEpochMs = updatedAt,
+            dateLabel = FriendlyDateFormatter.formatFullDate(
+                updatedAt.takeIf { it > 0L } ?: System.currentTimeMillis()
+            ),
+            verseQuoteText = keyVerseQuote
         )
     }
 
@@ -468,347 +607,482 @@ fun NoteEditorScreen(
 
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.statusBars,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
-                EditorQuickToolbar(
-                    contextItems = contextItems,
-                    onVerseChipTap = { verse -> selectedVerse = verse },
-                    onTakeawayTap = { text ->
-                        scope.launch {
-                            isPinnedToReflect = true
-                            markDirty()
-                            persistNow()
-                            val res = snackbarHostState.showSnackbar(
-                                message = "Saved to A quiet pause",
-                                actionLabel = "Pray this",
-                                duration = SnackbarDuration.Short
-                            )
-                            if (res == SnackbarResult.ActionPerformed) {
-                                pendingPrayerDraft = text.take(80) to keyVerse
+                AnimatedVisibility(
+                    visible = !focusMode,
+                    enter = fadeIn(tween(180)),
+                    exit = fadeOut(tween(140))
+                ) {
+                    EditorQuickToolbar(
+                        contextItems = contextItems,
+                        formatDrawerOpen = formatDrawerOpen,
+                        activeBlockType = focusedBlock.type,
+                        activeStyles = activeInlineStyles,
+                        canUndo = history.canUndo,
+                        canRedo = history.canRedo,
+                        onToggleFormatDrawer = { formatDrawerOpen = !formatDrawerOpen },
+                        onUndoClick = ::performUndo,
+                        onRedoClick = ::performRedo,
+                        onToggleInlineStyle = ::handleToggleInlineStyle,
+                        onToggleBlockType = { targetType ->
+                            pushUndoSnapshot(force = true)
+                            document = RichTextEditorEngine.toggleBlockType(document, focusedBlock.id, targetType)
+                            focusRequestToken++
+                            dirty = true
+                        },
+                        onIndentClick = {
+                            pushUndoSnapshot(force = true)
+                            document = RichTextEditorEngine.adjustIndent(document, focusedBlock.id, delta = 1)
+                            dirty = true
+                        },
+                        onOutdentClick = {
+                            pushUndoSnapshot(force = true)
+                            document = RichTextEditorEngine.adjustIndent(document, focusedBlock.id, delta = -1)
+                            dirty = true
+                        },
+                        onInsertDividerClick = {
+                            pushUndoSnapshot(force = true)
+                            val result = RichTextEditorEngine.insertDividerAfter(document, focusedBlock.id)
+                            applyEngineResult(result, requestFocus = true)
+                        },
+                        onVerseChipTap = { verse -> selectedVerse = verse },
+                        onTakeawayTap = { text ->
+                            scope.launch {
+                                isPinnedToReflect = true
+                                markDirty()
+                                persistNow()
+                                val res = snackbarHostState.showSnackbar(
+                                    message = "Saved to A quiet pause",
+                                    actionLabel = "Pray this",
+                                    duration = SnackbarDuration.Short
+                                )
+                                if (res == SnackbarResult.ActionPerformed) {
+                                    pendingPrayerDraft = text.take(80) to keyVerse
+                                }
                             }
-                        }
-                    },
-                    onOutlinePointTap = { point ->
-                        pendingPrayerDraft = point.take(80) to (VerseDetector.detectFirst(point)?.normalizedText ?: keyVerse)
-                    },
-                    onInsertVerseClick = { showVerseInsertDialog = true },
-                    onInsertTakeawayClick = { insertAtCursor("\n>> ") },
-                    onInsertBulletClick = { insertAtCursor("\n• ") },
-                    onInsertNumberClick = {
-                        val nextNum = countNextOutlineNumber(bodyField.text)
-                        insertAtCursor("\n$nextNum. ")
-                    },
-                    onAddPrayerClick = {
-                        scope.launch {
-                            persistNow()
-                            pendingPrayerDraft = title.ifBlank { "" } to keyVerse.ifBlank { passage }
-                        }
-                    },
-                    onAttachImageClick = { showPhotoSourceSheet = true },
-                    onTidyUpClick = { runTidyUp() },
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .imePadding()
-                )
+                        },
+                        onOutlinePointTap = { point ->
+                            pendingPrayerDraft = point.take(80) to (VerseDetector.detectFirst(point)?.normalizedText ?: keyVerse)
+                        },
+                        onInsertVerseClick = { showVerseInsertDialog = true },
+                        onAttachImageClick = { showPhotoSourceSheet = true },
+                        onTidyUpClick = { runTidyUp() },
+                        modifier = Modifier
+                            .navigationBarsPadding()
+                            .imePadding()
+                    )
+                }
             }
         ) { innerPadding ->
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                // Top Bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    IconButton(
-                        onClick = {
-                            scope.launch {
-                                persistNow()
-                                onNavigateBack()
-                            }
-                        }
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // Top Bar (hidden cleanly in Focus Mode)
+                    AnimatedVisibility(
+                        visible = !focusMode,
+                        enter = fadeIn(tween(180)),
+                        exit = fadeOut(tween(140))
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Save and go back",
-                            tint = colors.inkPrimary
-                        )
-                    }
-
-                    Box {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = colors.accentContainer.copy(alpha = 0.72f),
+                        Row(
                             modifier = Modifier
-                                .defaultMinSize(minHeight = 48.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .clickable { showModeMenu = true }
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            IconButton(
+                                onClick = {
+                                    scope.launch {
+                                        persistNow()
+                                        onNavigateBack()
+                                    }
+                                }
                             ) {
                                 Icon(
-                                    imageVector = mode.icon(),
-                                    contentDescription = null,
-                                    tint = colors.onAccentContainer,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = mode.shortLabel,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.onAccentContainer
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = "Save and go back",
+                                    tint = colors.inkPrimary
                                 )
                             }
-                        }
 
-                        DropdownMenu(
-                            expanded = showModeMenu,
-                            onDismissRequest = { showModeMenu = false },
-                            containerColor = colors.surfaceElevated
-                        ) {
-                            NoteMode.entries.forEach { option ->
-                                DropdownMenuItem(
-                                    text = { Text(option.displayName, color = colors.inkPrimary) },
-                                    leadingIcon = {
+                            Box {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = colors.accentContainer.copy(alpha = 0.72f),
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 44.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .clickable { showModeMenu = true }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
                                         Icon(
-                                            imageVector = option.icon(),
+                                            imageVector = mode.icon(),
                                             contentDescription = null,
-                                            tint = if (option == mode) colors.accent else colors.inkMuted
+                                            tint = colors.onAccentContainer,
+                                            modifier = Modifier.size(16.dp)
                                         )
-                                    },
-                                    onClick = {
-                                        mode = option
-                                        showModeMenu = false
-                                        markDirty()
+                                        Text(
+                                            text = mode.shortLabel,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colors.onAccentContainer
+                                        )
                                     }
-                                )
-                            }
-                        }
-                    }
+                                }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = saveStatus,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.inkMuted,
-                            modifier = Modifier.padding(end = 2.dp)
-                        )
-                        IconButton(
-                            onClick = {
-                                isPinnedToReflect = !isPinnedToReflect
-                                markDirty()
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        if (isPinnedToReflect) "Pinned to A quiet pause"
-                                        else "Removed from A quiet pause"
-                                    )
+                                DropdownMenu(
+                                    expanded = showModeMenu,
+                                    onDismissRequest = { showModeMenu = false },
+                                    containerColor = colors.surfaceElevated
+                                ) {
+                                    NoteMode.entries.forEach { option ->
+                                        DropdownMenuItem(
+                                            text = { Text(option.displayName, color = colors.inkPrimary) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = option.icon(),
+                                                    contentDescription = null,
+                                                    tint = if (option == mode) colors.accent else colors.inkMuted
+                                                )
+                                            },
+                                            onClick = {
+                                                mode = option
+                                                showModeMenu = false
+                                                markDirty()
+                                            }
+                                        )
+                                    }
                                 }
                             }
-                        ) {
-                            Icon(
-                                imageVector = if (isPinnedToReflect) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
-                                contentDescription = "Save to A quiet pause",
-                                tint = if (isPinnedToReflect) colors.accent else colors.inkSecondary
-                            )
-                        }
-                        IconButton(onClick = { showShareSheet = true }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Share,
-                                contentDescription = "Share or copy summary",
-                                tint = colors.inkSecondary
-                            )
-                        }
-                        Box {
-                            IconButton(onClick = { showMoreMenu = true }) {
-                                Icon(
-                                    imageVector = Icons.Outlined.MoreVert,
-                                    contentDescription = "More options",
-                                    tint = colors.inkSecondary
+
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = saveStatus,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.inkMuted,
+                                    modifier = Modifier.padding(end = 2.dp)
                                 )
-                            }
-                            DropdownMenu(
-                                expanded = showMoreMenu,
-                                onDismissRequest = { showMoreMenu = false },
-                                containerColor = colors.surfaceElevated
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Delete note", color = colors.inkPrimary) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Outlined.DeleteOutline,
-                                            contentDescription = null,
-                                            tint = colors.inkMuted
-                                        )
-                                    },
+                                IconButton(onClick = { focusMode = true }) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Fullscreen,
+                                        contentDescription = "Enter focus mode",
+                                        tint = colors.inkSecondary
+                                    )
+                                }
+                                IconButton(
                                     onClick = {
-                                        showMoreMenu = false
-                                        // Optimistic delete with Undo snackbar in shell — never "Are you sure?" dialog
+                                        isPinnedToReflect = !isPinnedToReflect
+                                        markDirty()
                                         scope.launch {
-                                            if (noteId > 0L) onDeleteNote(noteId)
-                                            dirty = false
-                                            onNavigateBack()
+                                            snackbarHostState.showSnackbar(
+                                                if (isPinnedToReflect) "Pinned to A quiet pause"
+                                                else "Removed from A quiet pause"
+                                            )
                                         }
                                     }
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPinnedToReflect) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                                        contentDescription = "Save to A quiet pause",
+                                        tint = if (isPinnedToReflect) colors.accent else colors.inkSecondary
+                                    )
+                                }
+                                IconButton(onClick = { showShareSheet = true }) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Share,
+                                        contentDescription = "Share or export note",
+                                        tint = colors.inkSecondary
+                                    )
+                                }
+                                Box {
+                                    IconButton(onClick = { showMoreMenu = true }) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.MoreVert,
+                                            contentDescription = "More options",
+                                            tint = colors.inkSecondary
+                                        )
+                                    }
+                                    DropdownMenu(
+                                        expanded = showMoreMenu,
+                                        onDismissRequest = { showMoreMenu = false },
+                                        containerColor = colors.surfaceElevated
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Delete note", color = colors.inkPrimary) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.DeleteOutline,
+                                                    contentDescription = null,
+                                                    tint = colors.inkMuted
+                                                )
+                                            },
+                                            onClick = {
+                                                showMoreMenu = false
+                                                scope.launch {
+                                                    if (noteId > 0L) onDeleteNote(noteId)
+                                                    dirty = false
+                                                    onNavigateBack()
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Scrollable writing canvas (capped at 640dp reading measure on tablets/foldables)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .widthIn(max = READING_MEASURE_MAX_WIDTH)
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 20.dp)
+                                .padding(top = if (focusMode) 48.dp else 8.dp, bottom = 48.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            // Editorial Title Field
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                if (title.isEmpty()) {
+                                    Text(
+                                        text = when (mode) {
+                                            NoteMode.DEVOTION -> "Today's quiet title…"
+                                            NoteMode.SERMON -> "Sermon title…"
+                                            NoteMode.CONFERENCE -> "Session title…"
+                                            NoteMode.BIBLE_STUDY -> "Study title…"
+                                            NoteMode.OUTLINE -> "Message or lesson title…"
+                                        },
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = colors.inkMuted.copy(alpha = 0.7f)
+                                    )
+                                }
+                                BasicTextField(
+                                    value = title,
+                                    onValueChange = {
+                                        title = it
+                                        markDirty()
+                                    },
+                                    textStyle = MaterialTheme.typography.headlineMedium.copy(color = colors.inkPrimary),
+                                    cursorBrush = SolidColor(colors.accent),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+
+                            if (!focusMode) {
+                                // Collapsible Mode Header Fields
+                                NoteEditorHeaderFields(
+                                    mode = mode,
+                                    expanded = headerExpanded,
+                                    onToggleExpanded = { headerExpanded = !headerExpanded },
+                                    speaker = speaker,
+                                    onSpeakerChange = { speaker = it; markDirty() },
+                                    series = series,
+                                    onSeriesChange = { series = it; markDirty() },
+                                    churchOrEvent = churchOrEvent,
+                                    onChurchOrEventChange = { churchOrEvent = it; markDirty() },
+                                    passage = passage,
+                                    onPassageChange = { passage = it; markDirty() },
+                                    keyVerse = keyVerse,
+                                    onKeyVerseChange = { keyVerse = it; markDirty() },
+                                    tags = tags,
+                                    onAddTag = { newTag ->
+                                        if (tags.none { it.equals(newTag, ignoreCase = true) }) {
+                                            tags = tags + newTag
+                                            markDirty()
+                                        }
+                                    },
+                                    onRemoveTag = { target ->
+                                        tags = tags.filterNot { it == target }
+                                        markDirty()
+                                    },
+                                    sections = sections,
+                                    onSectionChange = { key, value ->
+                                        sections = sections.toMutableMap().apply { put(key, value) }
+                                        markDirty()
+                                    },
+                                    onVerseClick = { selectedVerse = it }
+                                )
+
+                                // Gentle 1-tap mode starter prompt only when the canvas is completely empty
+                                if (document.isEffectivelyEmpty() && document.blocks.size == 1) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = colors.surface.copy(alpha = 0.7f),
+                                        border = BorderStroke(0.7.dp, colors.outlineSoft),
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable {
+                                                pushUndoSnapshot(force = true)
+                                                val starter = RichTextEditorEngine.templateForMode(mode)
+                                                document = starter
+                                                val target = starter.blocks.firstOrNull {
+                                                    it.text.isEmpty() && it.type != RichBlockType.DIVIDER
+                                                } ?: starter.blocks.first()
+                                                focusedBlockId = target.id
+                                                selectionByBlock = mapOf(target.id to TextRange(0))
+                                                focusRequestToken++
+                                                markDirty()
+                                            }
+                                    ) {
+                                        Text(
+                                            text = when (mode) {
+                                                NoteMode.DEVOTION -> "Start with SOAP Devotion outline"
+                                                NoteMode.SERMON -> "Start with Sermon template"
+                                                NoteMode.CONFERENCE -> "Start with Conference notes template"
+                                                NoteMode.BIBLE_STUDY -> "Start with Bible Study template"
+                                                NoteMode.OUTLINE -> "Start with Teaching Outline template"
+                                            },
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = colors.accentText,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                        )
+                                    }
+                                }
+
+                                // Attached Photo Thumbnails
+                                if (imagePaths.isNotEmpty()) {
+                                    NoteImageStrip(
+                                        imagePaths = imagePaths,
+                                        onTapImage = { name -> viewingImageName = name },
+                                        onDeleteImage = ::removeAttachedImage
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(2.dp))
+
+                            // True 1:1 WYSIWYG Rich Block Editor
+                            RichBlockEditorColumn(
+                                document = document,
+                                mode = mode,
+                                focusedBlockId = focusedBlock.id,
+                                selectionByBlock = selectionByBlock,
+                                focusRequestToken = focusRequestToken,
+                                onBlockFocused = { id, sel ->
+                                    focusedBlockId = id
+                                    selectionByBlock = selectionByBlock + (id to sel)
+                                },
+                                onBlockTextChanged = { id, newText, newSel ->
+                                    val oldBlock = document.blocks.firstOrNull { it.id == id }
+                                    val textChanged = oldBlock != null && oldBlock.text != newText
+                                    if (textChanged) {
+                                        pushUndoSnapshot(force = false)
+                                        val result = RichTextEditorEngine.applyBlockTextChange(
+                                            document = document,
+                                            blockId = id,
+                                            newTextRaw = newText,
+                                            newCursorRaw = newSel.end,
+                                            typingStyle = typingStyle,
+                                            autoFormatLive = preferences.autoFormatLive,
+                                            autoNormalizeRefs = preferences.autoNormalizeRefs,
+                                            autoCallouts = preferences.autoCallouts
+                                        )
+                                        val structurallyChanged =
+                                            result.document.blocks.size != document.blocks.size ||
+                                                result.focusedBlockId != id ||
+                                                result.pushToUndo
+                                        if (structurallyChanged) {
+                                            history = history.push(currentSnapshot())
+                                            lastHistoryPushMs = System.currentTimeMillis()
+                                            applyEngineResult(result, requestFocus = true)
+                                        } else {
+                                            document = result.document
+                                            focusedBlockId = result.focusedBlockId
+                                            selectionByBlock = selectionByBlock + (id to newSel)
+                                            dirty = true
+                                        }
+                                    } else {
+                                        selectionByBlock = selectionByBlock + (id to newSel)
+                                    }
+                                },
+                                onBackspaceAtStart = { id ->
+                                    val result = RichTextEditorEngine.handleBackspaceAtStart(document, id)
+                                    if (result != null) {
+                                        pushUndoSnapshot(force = true)
+                                        applyEngineResult(result, requestFocus = true)
+                                    }
+                                },
+                                onToggleCheckbox = { id ->
+                                    pushUndoSnapshot(force = true)
+                                    document = RichTextEditorEngine.toggleCheckbox(document, id)
+                                    markDirty()
+                                },
+                                onRemoveDivider = { id ->
+                                    pushUndoSnapshot(force = true)
+                                    val result = RichTextEditorEngine.removeBlock(document, id)
+                                    applyEngineResult(result, requestFocus = true)
+                                }
+                            )
+
+                            // Quiet photo-proof mentor check-in tucked cleanly below the canvas body
+                            if (!focusMode && mode == NoteMode.DEVOTION) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                MentorCheckInBar(
+                                    gate = mentorGate,
+                                    mentorName = preferences.mentorName,
+                                    sentToPartnerAt = sentToPartnerAt,
+                                    sentPartnerName = sentPartnerName,
+                                    onAttachPhotoClick = { showPhotoSourceSheet = true },
+                                    onSendClick = ::sendDevotionToMentor
                                 )
                             }
                         }
                     }
                 }
 
-                // Scrollable writing canvas (capped at 640dp reading measure on tablets/foldables)
-                Box(
+                // Quiet floating exit button shown only in Focus Mode
+                AnimatedVisibility(
+                    visible = focusMode,
+                    enter = fadeIn(tween(180)),
+                    exit = fadeOut(tween(140)),
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.TopCenter
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(top = 10.dp, end = 14.dp)
                 ) {
-                Column(
-                    modifier = Modifier
-                        .widthIn(max = READING_MEASURE_MAX_WIDTH)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 8.dp, bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    // Editorial Title Field
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        if (title.isEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = colors.surfaceElevated.copy(alpha = 0.88f),
+                        border = BorderStroke(0.7.dp, colors.outlineSoft),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 40.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable { focusMode = false }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.FullscreenExit,
+                                contentDescription = "Exit focus mode",
+                                tint = colors.inkSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
                             Text(
-                                text = when (mode) {
-                                    NoteMode.DEVOTION -> "Today's quiet title…"
-                                    NoteMode.SERMON -> "Sermon title…"
-                                    NoteMode.CONFERENCE -> "Session title…"
-                                    NoteMode.BIBLE_STUDY -> "Study title…"
-                                    NoteMode.OUTLINE -> "Message or lesson title…"
-                                },
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = colors.inkMuted.copy(alpha = 0.7f)
+                                text = "Exit Focus",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.inkSecondary
                             )
                         }
-                        BasicTextField(
-                            value = title,
-                            onValueChange = {
-                                title = it
-                                markDirty()
-                            },
-                            textStyle = MaterialTheme.typography.headlineMedium.copy(color = colors.inkPrimary),
-                            cursorBrush = SolidColor(colors.accent),
-                            modifier = Modifier.fillMaxWidth()
-                        )
                     }
-
-                    // Collapsible Mode Header Fields
-                    NoteEditorHeaderFields(
-                        mode = mode,
-                        expanded = headerExpanded,
-                        onToggleExpanded = { headerExpanded = !headerExpanded },
-                        speaker = speaker,
-                        onSpeakerChange = { speaker = it; markDirty() },
-                        series = series,
-                        onSeriesChange = { series = it; markDirty() },
-                        churchOrEvent = churchOrEvent,
-                        onChurchOrEventChange = { churchOrEvent = it; markDirty() },
-                        passage = passage,
-                        onPassageChange = { passage = it; markDirty() },
-                        keyVerse = keyVerse,
-                        onKeyVerseChange = { keyVerse = it; markDirty() },
-                        tags = tags,
-                        onAddTag = { newTag ->
-                            if (tags.none { it.equals(newTag, ignoreCase = true) }) {
-                                tags = tags + newTag
-                                markDirty()
-                            }
-                        },
-                        onRemoveTag = { target ->
-                            tags = tags.filterNot { it == target }
-                            markDirty()
-                        },
-                        sections = sections,
-                        onSectionChange = { key, value ->
-                            sections = sections.toMutableMap().apply { put(key, value) }
-                            markDirty()
-                        },
-                        onVerseClick = { selectedVerse = it }
-                    )
-
-                    // Attached Photo Thumbnails
-                    if (imagePaths.isNotEmpty()) {
-                        NoteImageStrip(
-                            imagePaths = imagePaths,
-                            onTapImage = { name -> viewingImageName = name },
-                            onDeleteImage = ::removeAttachedImage
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // Distraction-free live writing area (JetBrains Mono tnum strictly for Bible school outlines)
-                    val editorBodyStyle = if (mode == NoteMode.OUTLINE) {
-                        styles.noteBody.copy(
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontFeatureSettings = "tnum"
-                        )
-                    } else {
-                        styles.noteBody
-                    }
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        if (bodyField.text.isEmpty()) {
-                            Text(
-                                text = "Write freely… Try \"jn 3 16\", \"awit 23 1\", or start a line with \">> \" for a takeaway.",
-                                style = editorBodyStyle,
-                                color = colors.inkMuted.copy(alpha = 0.7f)
-                            )
-                        }
-                        BasicTextField(
-                            value = bodyField,
-                            onValueChange = { incoming ->
-                                val smart = if (preferences.autoFormatLive) {
-                                    LocalAutoFormatter.applySmartNewline(
-                                        oldText = bodyField.text,
-                                        newText = incoming.text,
-                                        newCursor = incoming.selection.end
-                                    )
-                                } else {
-                                    null
-                                }
-                                bodyField = if (smart != null) {
-                                    TextFieldValue(smart.first, TextRange(smart.second))
-                                } else {
-                                    incoming
-                                }
-                                markDirty()
-                            },
-                            textStyle = editorBodyStyle.copy(color = colors.inkPrimary),
-                            cursorBrush = SolidColor(colors.accent),
-                            minLines = 12,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-
-                    // Quiet photo-proof mentor check-in tucked cleanly below the canvas body
-                    if (mode == NoteMode.DEVOTION) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        MentorCheckInBar(
-                            gate = mentorGate,
-                            mentorName = preferences.mentorName,
-                            sentToPartnerAt = sentToPartnerAt,
-                            sentPartnerName = sentPartnerName,
-                            onAttachPhotoClick = { showPhotoSourceSheet = true },
-                            onSendClick = ::sendDevotionToMentor
-                        )
-                    }
-                }
                 }
             }
         }
@@ -844,12 +1118,15 @@ fun NoteEditorScreen(
         )
     }
 
-    // Calm Verse Bottom Sheet
+    // Calm Verse Bottom Sheet (with offline BSB insert quote action!)
     selectedVerse?.let { verse ->
         CalmVerseBottomSheet(
             verse = verse,
             preferredTranslation = preferences.preferredBlbTranslation,
             onDismiss = { selectedVerse = null },
+            onInsertText = { snippet ->
+                insertAtActiveCursor(snippet)
+            },
             onPinKeyVerse = { ref ->
                 keyVerse = ref
                 headerExpanded = true
@@ -874,7 +1151,7 @@ fun NoteEditorScreen(
                 val detected = VerseDetector.detectFirst(rawRef)
                 val finalRef = detected?.normalizedText ?: rawRef.trim()
                 if (finalRef.isNotEmpty()) {
-                    insertAtCursor("$finalRef ")
+                    insertAtActiveCursor("$finalRef ")
                     if (detected != null) {
                         selectedVerse = detected
                     }
@@ -885,7 +1162,7 @@ fun NoteEditorScreen(
                 val detected = VerseDetector.detectFirst(rawRef)
                 val finalRef = detected?.normalizedText ?: rawRef.trim()
                 if (finalRef.isNotEmpty()) {
-                    insertAtCursor("$finalRef ")
+                    insertAtActiveCursor("$finalRef ")
                 }
                 showVerseInsertDialog = false
             },
@@ -908,36 +1185,12 @@ fun NoteEditorScreen(
     }
 
     if (showShareSheet) {
-        ShareSummaryBottomSheet(
-            summaryText = cleanSummaryText,
-            onCopy = {
-                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                cm?.setPrimaryClip(ClipData.newPlainText("L∫NK Note Summary", cleanSummaryText))
-                Toast.makeText(context, "Copied clean summary", Toast.LENGTH_SHORT).show()
-                showShareSheet = false
-            },
-            onShare = {
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_SUBJECT, title.ifBlank { mode.displayName })
-                    putExtra(Intent.EXTRA_TEXT, cleanSummaryText)
-                }
-                context.startActivity(Intent.createChooser(intent, "Share note summary"))
-                showShareSheet = false
-            },
+        ShareExportBottomSheet(
+            payload = exportPayload,
+            cleanSummaryText = cleanSummaryText,
             onDismiss = { showShareSheet = false }
         )
     }
-
-}
-
-private fun countNextOutlineNumber(body: String): Int {
-    val lastNum = body.lineSequence()
-        .mapNotNull { line ->
-            Regex("^\\s*(\\d+)\\.\\s").find(line)?.groupValues?.get(1)?.toIntOrNull()
-        }
-        .lastOrNull()
-    return (lastNum ?: 0) + 1
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1096,104 +1349,4 @@ private fun InsertVerseDialog(
             }
         }
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ShareSummaryBottomSheet(
-    summaryText: String,
-    onCopy: () -> Unit,
-    onShare: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val colors = LocalLinkColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.surfaceElevated,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "Share or copy summary",
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.inkPrimary
-            )
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colors.surface,
-                border = BorderStroke(0.8.dp, colors.outlineSoft),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = summaryText.take(600) + if (summaryText.length > 600) "…" else "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.inkSecondary,
-                    modifier = Modifier.padding(16.dp)
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = colors.surfaceSubtle,
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onCopy)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.ContentCopy,
-                            contentDescription = null,
-                            tint = colors.inkPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Copy summary", fontWeight = FontWeight.Medium, color = colors.inkPrimary)
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = colors.accent,
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onShare)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Share,
-                            contentDescription = null,
-                            tint = colors.onAccent,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Share", fontWeight = FontWeight.Medium, color = colors.onAccent)
-                    }
-                }
-            }
-        }
-    }
 }
