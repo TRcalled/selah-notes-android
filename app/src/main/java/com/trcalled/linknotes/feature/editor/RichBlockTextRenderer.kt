@@ -1,4 +1,4 @@
-package com.trcalled.linknotes.core.richtext
+package com.trcalled.linknotes.feature.editor
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -10,6 +10,9 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
+import com.trcalled.linknotes.core.richtext.HighlightTone
+import com.trcalled.linknotes.core.richtext.RichSpan
+import com.trcalled.linknotes.core.richtext.SpanStyleKind
 import com.trcalled.linknotes.core.theme.LinkColors
 
 /**

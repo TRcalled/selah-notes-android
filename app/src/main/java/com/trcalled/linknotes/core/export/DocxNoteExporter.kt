@@ -420,7 +420,7 @@ object DocxNoteExporter {
         append("""<w:rFonts w:ascii="Georgia" w:hAnsi="Georgia"/>""")
         append("""<w:color w:val="${theme.inkMutedHex}"/>""")
         append("""<w:sz w:val="20"/>""")
-        append("""</w:rPr><w:t>${xmlEscape(glyph)}</w:t></w:r></w:p>")
+        append("""</w:rPr><w:t>${xmlEscape(glyph)}</w:t></w:r></w:p>""")
     }
 
     private fun StringBuilder.appendRichBlockParagraph(block: RichBlock, theme: DocumentExportTheme) {
